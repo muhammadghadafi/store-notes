@@ -184,12 +184,12 @@ Kode sama, deploy kedua: database `demodb` (project Neon yang sama), bot demo ba
 
 - [x] Kode: `helpers/demo.js`, `services/demoService.js` (`resetDemoData`, data 30 hari terakhir), `POST /cron/reset-demo` (hanya demo), Tambah User dikunci, pengunjung bot otomatis jadi Owner (nomor asli tidak disimpan), batas 20 chat/hari + test (110 lulus)
 - [x] Client: kotak akun demo + link bot di Login, pita "Versi demo" di BaseLayout
-- [ ] Push (user)
-- [ ] Neon: database `demodb`, migrate dari laptop
-- [ ] Bot demo di @BotFather, API key Gemini baru
-- [ ] Vercel server demo (env + `DEMO_MODE=true`), Branch Tracking `development`
-- [ ] Webhook bot demo (timpa token di perintah, jangan pakai token bot ibu)
-- [ ] Isi data awal: panggil `/cron/reset-demo`
-- [ ] Vercel client demo (`VITE_DEMO_MODE`, `VITE_DEMO_BOT_URL`), `CLIENT_URL` di server demo
-- [ ] cron-job.org: reset demo setiap hari 03.00
-- [ ] Link demo di README
+- [x] Push (user)
+- [x] Neon: database `demodb`, migrate dari laptop
+- [x] Bot demo di @BotFather, API key Gemini baru
+- [x] Vercel server demo `store-notes-demo-api.vercel.app` (env + `DEMO_MODE=true`), Branch Tracking `development`
+- [x] Webhook bot demo (timpa token di perintah, jangan pakai token bot ibu)
+- [x] Isi data awal: panggil `/cron/reset-demo`
+- [ ] Vercel client demo `store-notes-demo.vercel.app` (`VITE_DEMO_MODE`, `VITE_DEMO_BOT_URL`) sudah deploy; tinggal `CLIENT_URL` di server demo + Branch Tracking client demo
+- [x] cron-job.org: reset demo setiap hari 03.00
+- [x] Link demo di README

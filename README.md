@@ -2,7 +2,9 @@
 
 A bookkeeping app for a small grocery shop (*warung sembako*). The owner records sales and expenses by chatting with a Telegram bot in everyday Indonesian, by text or voice note. Gemini AI turns each message into a transaction, and a mobile-first web app shows charts, reports, and lets you fix any record.
 
-> **Live demo:** coming soon. Log in with a demo account (Admin or Owner) or chat with the demo Telegram bot. Demo data resets every night.
+> **Live demo:** [store-notes-demo.vercel.app](https://store-notes-demo.vercel.app) · Demo bot: [@catatankedai_demo_bot](https://t.me/catatankedai_demo_bot)
+>
+> Log in as **Admin** (`admin@demo.com` / `admin12345`) or **Owner** (`ibu@demo.com` / `ibu123456`), or tap "Share phone number" in the demo bot to get your own Owner account. Demo data resets every night, and the bot allows 20 messages per person per day.
 
 ## How it works
 
