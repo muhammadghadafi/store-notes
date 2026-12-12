@@ -1,0 +1,42 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "description": "Server catatan modal & keuntungan kedai sembako lewat bot Telegram",
+  "main": "bin/www.js",
+  "scripts": {
+    "start": "node bin/www.js",
+    "test": "jest --detectOpenHandles --forceExit",
+    "dbTest": "sequelize db:create --env test",
+    "migrateTest": "sequelize db:migrate --env test",
+    "dropTest": "sequelize db:drop --env test",
+    "createAdmin": "node scripts/createAdmin.js"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "axios": "^1.22.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "node-cron": "^4.6.0",
+    "pdfkit": "^0.15.2",
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "sequelize-cli": "^6.6.5",
+    "supertest": "^7.3.2"
+  }
+}

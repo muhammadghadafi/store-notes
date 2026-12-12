@@ -1,0 +1,176 @@
+# PLAN: catatan-kedai
+
+## Ide
+
+Aplikasi catatan modal & keuntungan untuk kedai sembako ibu. Ibu cukup chat ke bot Telegram dengan bahasa biasa ("belanja beras 2 karung 600rb", "jualan hari ini 850rb"). AI (Gemini) membaca chat jadi data, bot membalas konfirmasi. Web dipakai untuk melihat grafik, riwayat, laporan, dan memperbaiki catatan.
+
+- Penjualan dicatat sebagai **total uang masuk per hari** (bukan per barang).
+- Untung (perkiraan) = penjualan − modal − operasional.
+- Client: web responsif (bisa dipasang di HP sebagai PWA), dibuat setelah server selesai.
+
+## Struktur
+
+```
+catatan-kedai/
+├── PLAN.md
+├── server/
+└── client/   (nanti)
+```
+
+Database: `catatan_kedai_db`, `catatan_kedai_db_test`
+
+## Cara kerja bot
+
+1. Ibu chat atau kirim voice note ke bot Telegram `@catatankedai_bot`.
+2. Telegram mengirim pesan ke webhook server; server cek header secret token.
+3. Akun belum terhubung → bot minta tekan "Bagikan nomor HP", dicocokkan dengan `phoneNumber` lalu disimpan di `telegramId`.
+4. Voice note diunduh dari Telegram lalu didengarkan Gemini (balasan diawali 🎤 isi ucapan). Gemini menentukan maksud: `catat` / `laporan` / `laporan_pdf` / `batal` / `tanya` / `bantuan`.
+5. Data disimpan, bot membalas konfirmasi atau ringkasan.
+6. "batal" → hapus transaksi bot terakhir milik pengirim (maksimal 10 menit).
+7. Pengingat jam 20.00 kalau hari itu belum ada penjualan, laporan mingguan dan bulanan otomatis.
+
+## Tabel
+
+| Tabel | Kolom |
+|---|---|
+| `User` | `name`, `email`, `password`, `phoneNumber` (628xx, unik), `role` (`Admin` / `Owner`), `telegramId` |
+| `Transaction` | `date`, `type` (`penjualan` / `modal` / `operasional`), `total`, `note`, `source` (`telegram` / `web`), `userId` |
+| `TransactionItem` | `transactionId`, `name`, `quantity`, `unit`, `price` |
+| `MessageLog` | `phoneNumber`, `message`, `status` (`success` / `failed` / `ignored`), `reply`, `userId` |
+
+Relasi: `User` hasMany `Transaction`, `Transaction` hasMany `TransactionItem`, `User` hasMany `MessageLog`.
+
+## Role
+
+- **Admin** (anak): semua akses, tambah user, lihat log chat bot.
+- **Owner** (ibu): CRUD transaksi, lihat laporan. Satu warung, transaksi dipakai bersama.
+
+## Endpoint
+
+| Method | Path | Akses |
+|---|---|---|
+| POST | `/users/login` | public |
+| POST | `/webhooks/telegram` | public + secret token Telegram |
+| GET | `/users/me` | login |
+| POST | `/users/add-user` | Admin |
+| GET | `/transactions?type&startDate&endDate&page` | login |
+| GET | `/transactions/:id` | login |
+| POST | `/transactions` | login |
+| PUT | `/transactions/:id` | login |
+| DELETE | `/transactions/:id` | login |
+| GET | `/reports/summary?startDate&endDate` | login |
+| GET | `/reports/daily?month=YYYY-MM` | login |
+| GET | `/reports/export?month=YYYY-MM&format=excel\|pdf` | login |
+| GET | `/message-logs` | Admin |
+
+## Fitur opsional yang dipilih
+
+- [x] AI baca chat bebas (Gemini)
+- [x] Perintah "laporan" di bot
+- [x] Pengingat harian jam 20.00
+- [x] Export Excel/PDF
+- [x] Voice note (Gemini mendengarkan audio)
+
+## Library tambahan
+
+`@google/genai` (Gemini), `axios` (kirim pesan Telegram), `node-cron` (pengingat), `exceljs` + `pdfkit@0.15` (export; versi terbaru tidak bisa dimuat Jest), `helmet` (header keamanan), `express-rate-limit` (batas percobaan login).
+
+## File khusus project
+
+- `controllers/`: `userController.js`, `transactionController.js`, `reportController.js`, `webhookController.js`, `messageLogController.js`
+- `routes/`: `index.js`, `userRoutes.js`, `transactionRoutes.js`, `reportRoutes.js`, `webhookRoutes.js`, `messageLogRoutes.js`
+- `services/`: `aiService.js` (`parseMessage`, `parseVoiceNote`, model `gemini-3.5-flash-lite`), `telegramService.js` (`sendMessage`, `sendDocument`, `sendContactRequest`, `downloadFile`, `setWebhook`), `botService.js` (`handleMessage`), `reportService.js` (`getSummary`, `getDailyReport`, `createExcel`, `createPdf`), `reminderService.js` (`startReminder`, `sendReminder`, `sendWeeklyReport`, `sendMonthlyReport`)
+- `utils/`: `gemini.js`
+- `helpers/`: `bcrypt.js`, `jwt.js`, `rupiah.js` (`formatRupiah`), `pagination.js` (`getPagination`), `date.js` (`getToday`, `getMonthRange`, `isValidDate`)
+- `middlewares/`: `authentication.js`, `authorization.js`, `errorHandler.js`
+
+## Catatan
+
+- Bot WhatsApp sempat dibuat, tapi dihapus 12 Des 2026 karena akun Meta terkunci (error 131031, kartu ditolak). Sekarang hanya Telegram.
+- Server harus selalu nyala untuk webhook & pengingat. Dipertimbangkan saat deploy.
+- Nomor HP asli tidak ditulis di `data/users.json` (masuk repo); dimasukkan langsung ke database.
+
+## Urutan kerja (server)
+
+- [x] Init project & dependency, `config.json`, `env-template.txt`
+- [x] Model, migration, seeder (akun Admin & Owner, contoh transaksi)
+- [x] Helpers, middlewares, login
+- [x] CRUD transaksi + test
+- [x] Laporan (summary, daily, export) + test
+- [x] Webhook + Gemini + balasan bot + test (Gemini di-mock)
+- [x] Pengingat harian (`node-cron` 20.00 WIB, hanya ke Owner, hanya kalau belum ada penjualan) + test
+- [x] Voice note + test
+- [x] Cek keamanan otomatis: npm test (78 lulus), npm audit, 37 request nakal (4 bug diperbaiki)
+- [ ] Tes manual oleh user (Postman/Thunder Client)
+- [x] helmet, express-rate-limit di login (10x / 15 menit), cors dibatasi `CLIENT_URL` + test (81 lulus)
+- [x] README & API docs (`server/README.md`)
+
+## Urutan kerja (client)
+
+Satu client (`client/`) untuk Admin dan Owner, mobile-first. Desain: nuansa warung hangat (hijau daun + kuning kunyit), font Plus Jakarta Sans, teks dan tombol besar.
+
+| Path | View | Akses |
+|---|---|---|
+| `/login` | `Login.jsx` | public |
+| `/dashboard` | `Dashboard.jsx` (ringkasan bulan ini, grafik harian, transaksi terbaru) | login |
+| `/transactions` | `Transactions.jsx` (filter, pagination, edit, hapus) | login |
+| `/transactions/add` | `AddTransaction.jsx` | login |
+| `/transactions/:id/edit` | `EditTransaction.jsx` | login |
+| `/reports` | `Reports.jsx` (rekap harian, download Excel/PDF) | login |
+| `/message-logs` | `MessageLogs.jsx` | Admin |
+| `/add-user` | `AddUser.jsx` | Admin |
+
+- `components/`: `Navbar.jsx`, `TransactionForm.jsx`, `SummaryCard.jsx`, `DailyChart.jsx`, `TransactionCard.jsx`, `Loading.jsx`, `Button.jsx`, `RupiahInput.jsx`
+- `helpers/`: `api.js`, `notification.js` (`showNotification`), `rupiah.js` (`formatRupiah`), `date.js` (`getToday`, `getThisMonth`)
+- `contexts/`: `initialContext.js` (`themeContext`), `ThemeProvider.jsx`
+- `constants/baseUrl.js`
+- Library: react-router, axios, tailwindcss v4, toastify-js, recharts (grafik), lucide-react (ikon), vite-plugin-pwa
+
+Fitur: PWA, grafik harian, mode gelap, input rupiah otomatis.
+
+- [x] Init Vite + Tailwind + struktur dasar (api, notification, baseUrl, BaseLayout, AdminRoute)
+- [x] Login + Navbar + mode gelap
+- [x] Dashboard (ringkasan + grafik)
+- [x] Transaksi (daftar, tambah, ubah, hapus) + input rupiah
+- [x] Laporan + export
+- [x] Halaman Admin (log chat, tambah user)
+- [x] PWA
+- [x] Cek keamanan & test akhir oleh AI (lint 0 error, build, audit 0, 23 alur API lulus)
+- [ ] Tes manual client oleh user (tampilan HP + laptop, mode gelap, pasang PWA)
+
+## Bot Telegram
+
+Ditambahkan 11 Des 2026 menggantikan WhatsApp. Telegram gratis, tanpa kartu dan verifikasi.
+
+- Akun dihubungkan dengan tombol "Bagikan nomor HP" → dicocokkan dengan `phoneNumber`, disimpan di `Users.telegramId`
+- `POST /webhooks/telegram` dicek header secret; webhook didaftarkan otomatis saat server start (`TELEGRAM_WEBHOOK_URL`)
+- Pengingat 20.00 lewat Telegram untuk Owner yang sudah terhubung (tanpa template)
+- Log chat Telegram diberi awalan `[Telegram]`, transaksi `source: 'telegram'`
+- Supaya bot jalan terus tanpa laptop: deploy server (misalnya Render), lalu isi `TELEGRAM_WEBHOOK_URL` dengan alamat server
+
+- [x] Migration `telegramId`, `telegramService.js`, `receiveTelegram`, pengingat, client label + test (99 lulus)
+- [x] Buat bot di @BotFather (`@catatankedai_bot`), isi `TELEGRAM_BOT_TOKEN` di `.env`
+- [x] Tes dengan tunnel: Start bot, bagikan nomor, chat + voice note (berhasil)
+- [x] Pengingat dipindah ke 20.00 WIB
+- [x] Laporan otomatis Telegram: mingguan (Minggu 20.15) + bulanan (tanggal 1, 08.00) + test (104 lulus)
+- [x] Hapus data demo & tes (22 transaksi, 9 log); user tetap
+- [x] Laporan bulanan + PDF terlampir, perintah "laporan pdf" kapan saja (Telegram) + test (106 lulus)
+- [x] Kirim ulang sekali kalau koneksi ke Telegram putus (`postToTelegram`)
+- [x] Bot bisa diajak ngobrol: intent `tanya`, `answerQuestion` menjawab dari catatan 31 hari terakhir + test (109 lulus)
+- [ ] Ganti akun demo "Ibu Kedai" dengan data & nomor ibu asli, hubungkan Telegram ibu
+- [ ] Pasang Telegram di HP ibu, hubungkan nomor ibu (nomor ibu harus terdaftar dulu lewat halaman Tambah User)
+- [x] Hapus semua kode, env, test, dan dokumentasi WhatsApp (12 Des 2026), test server 93 lulus
+
+## Deploy versi asli (gratis)
+
+Server Render (free, tidur kalau 15 menit tidak diakses → dibangunkan cron-job.org tiap 10 menit), database Neon, client Vercel. Versi demo untuk portofolio dibuat terpisah nanti (bot & database sendiri).
+
+- [x] Siapkan kode: `GET /` cek server, cek env wajib di `bin/www.js`, webhook otomatis pakai `RENDER_EXTERNAL_URL`, `scripts/createAdmin.js`, `client/vercel.json`
+- [ ] Upload ke GitHub (user)
+- [ ] Neon: buat database, migrate dari laptop, buat akun Admin
+- [ ] Render: deploy server + isi env
+- [ ] Vercel: deploy client, isi `VITE_BASE_URL`; isi `CLIENT_URL` di Render
+- [ ] cron-job.org: panggil `GET /` tiap 10 menit
+- [ ] Kosongkan `TELEGRAM_WEBHOOK_URL` di `.env` laptop (supaya server lokal tidak merebut webhook)
+- [ ] Tes: login web, tambah akun ibu, hubungkan Telegram
+- [ ] Versi demo terpisah untuk portofolio

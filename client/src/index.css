@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* Mode gelap aktif kalau <html> punya class "dark" (diatur ThemeProvider) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+    /* Hijau daun (warna utama) */
+    --color-daun-50: #eef8f1;
+    --color-daun-100: #d6efdf;
+    --color-daun-200: #ade0c1;
+    --color-daun-300: #7dca9c;
+    --color-daun-400: #4caf76;
+    --color-daun-500: #2f9a5f;
+    --color-daun-600: #1f8a4c;
+    --color-daun-700: #1a6e3e;
+    --color-daun-800: #175834;
+    --color-daun-900: #13472b;
+    --color-daun-950: #0a2918;
+
+    /* Kuning kunyit (aksen) */
+    --color-kunyit-50: #fff8e8;
+    --color-kunyit-100: #ffeec4;
+    --color-kunyit-200: #ffdc85;
+    --color-kunyit-300: #fcc54a;
+    --color-kunyit-400: #f2ab1f;
+    --color-kunyit-500: #e0891b;
+    --color-kunyit-600: #c06a10;
+    --color-kunyit-700: #9a4e10;
+    --color-kunyit-800: #7e3f14;
+    --color-kunyit-900: #693514;
+
+    /* Latar krem hangat */
+    --color-krem: #fbf7ef;
+}
+
+/* Warna grafik (sudah dicek validator: aman untuk buta warna + kontras) */
+:root {
+    --chart-penjualan: #1f8a4c;
+    --chart-pengeluaran: #e0891b;
+    --chart-grid: #ece7dc;
+    --chart-text: #6b645a;
+}
+
+.dark {
+    --chart-penjualan: #2fa463;
+    --chart-pengeluaran: #d28e05;
+    --chart-grid: #2b332f;
+    --chart-text: #a8a29e;
+}
+
+html {
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    @apply bg-krem text-stone-800 antialiased dark:bg-stone-950 dark:text-stone-100;
+}
+
+/* Kolom input standar */
+.input {
+    @apply w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-daun-500 focus:ring-4 focus:ring-daun-100 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-daun-400 dark:focus:ring-daun-900/50;
+}
+
+.label {
+    @apply mb-1.5 block text-sm font-semibold text-stone-700 dark:text-stone-300;
+}
+
+/* Kartu putih standar */
+.card {
+    @apply rounded-2xl border border-stone-200/80 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900;
+}

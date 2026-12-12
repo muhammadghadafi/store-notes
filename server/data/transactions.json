@@ -1,0 +1,155 @@
+[
+    {
+        "id": 1,
+        "date": "2026-12-01",
+        "type": "penjualan",
+        "total": 740000,
+        "note": "Uang masuk hari ini",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 2,
+        "date": "2026-12-01",
+        "type": "modal",
+        "total": 470000,
+        "note": "Belanja stok",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 3,
+        "date": "2026-12-02",
+        "type": "penjualan",
+        "total": 830000,
+        "note": "Uang masuk hari ini",
+        "source": "web",
+        "userId": 2
+    },
+    {
+        "id": 4,
+        "date": "2026-12-03",
+        "type": "penjualan",
+        "total": 920000,
+        "note": "Uang masuk hari ini",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 5,
+        "date": "2026-12-03",
+        "type": "modal",
+        "total": 315000,
+        "note": "Belanja stok",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 6,
+        "date": "2026-12-04",
+        "type": "penjualan",
+        "total": 1010000,
+        "note": "Uang masuk hari ini",
+        "source": "web",
+        "userId": 2
+    },
+    {
+        "id": 7,
+        "date": "2026-12-05",
+        "type": "penjualan",
+        "total": 695000,
+        "note": "Uang masuk hari ini",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 8,
+        "date": "2026-12-05",
+        "type": "modal",
+        "total": 266000,
+        "note": "Belanja stok",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 9,
+        "date": "2026-12-05",
+        "type": "operasional",
+        "total": 150000,
+        "note": "Bayar listrik",
+        "source": "web",
+        "userId": 1
+    },
+    {
+        "id": 10,
+        "date": "2026-12-06",
+        "type": "penjualan",
+        "total": 785000,
+        "note": "Uang masuk hari ini",
+        "source": "web",
+        "userId": 2
+    },
+    {
+        "id": 11,
+        "date": "2026-12-07",
+        "type": "penjualan",
+        "total": 875000,
+        "note": "Uang masuk hari ini",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 12,
+        "date": "2026-12-07",
+        "type": "modal",
+        "total": 174000,
+        "note": "Belanja stok",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 13,
+        "date": "2026-12-08",
+        "type": "penjualan",
+        "total": 965000,
+        "note": "Uang masuk hari ini",
+        "source": "web",
+        "userId": 2
+    },
+    {
+        "id": 14,
+        "date": "2026-12-08",
+        "type": "operasional",
+        "total": 25000,
+        "note": "Kantong plastik",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 15,
+        "date": "2026-12-09",
+        "type": "penjualan",
+        "total": 650000,
+        "note": "Uang masuk hari ini",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 16,
+        "date": "2026-12-09",
+        "type": "modal",
+        "total": 283000,
+        "note": "Belanja stok",
+        "source": "telegram",
+        "userId": 2
+    },
+    {
+        "id": 17,
+        "date": "2026-12-10",
+        "type": "penjualan",
+        "total": 740000,
+        "note": "Uang masuk hari ini",
+        "source": "web",
+        "userId": 2
+    }
+]

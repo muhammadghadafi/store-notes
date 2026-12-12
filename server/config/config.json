@@ -1,0 +1,30 @@
+{
+  "development": {
+    "username": "postgres",
+    "password": "postgres",
+    "database": "catatan_kedai_db",
+    "host": "127.0.0.1",
+    "dialect": "postgres",
+    "timezone": "+07:00"
+  },
+  "test": {
+    "username": "postgres",
+    "password": "postgres",
+    "database": "catatan_kedai_db_test",
+    "host": "127.0.0.1",
+    "dialect": "postgres",
+    "timezone": "+07:00",
+    "logging": false
+  },
+  "production": {
+    "use_env_variable": "DATABASE_URL",
+    "dialect": "postgres",
+    "timezone": "+07:00",
+    "dialectOptions": {
+      "ssl": {
+        "require": true,
+        "rejectUnauthorized": false
+      }
+    }
+  }
+}

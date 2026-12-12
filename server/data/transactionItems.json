@@ -1,0 +1,72 @@
+[
+    {
+        "transactionId": 2,
+        "name": "Beras 5 kg",
+        "quantity": 4,
+        "unit": "karung",
+        "price": 260000
+    },
+    {
+        "transactionId": 2,
+        "name": "Minyak goreng 2 L",
+        "quantity": 6,
+        "unit": "pouch",
+        "price": 210000
+    },
+    {
+        "transactionId": 5,
+        "name": "Gula pasir 1 kg",
+        "quantity": 10,
+        "unit": "kg",
+        "price": 175000
+    },
+    {
+        "transactionId": 5,
+        "name": "Telur ayam",
+        "quantity": 5,
+        "unit": "kg",
+        "price": 140000
+    },
+    {
+        "transactionId": 8,
+        "name": "Mie instan",
+        "quantity": 2,
+        "unit": "dus",
+        "price": 230000
+    },
+    {
+        "transactionId": 8,
+        "name": "Kopi sachet",
+        "quantity": 3,
+        "unit": "renceng",
+        "price": 36000
+    },
+    {
+        "transactionId": 12,
+        "name": "Tepung terigu 1 kg",
+        "quantity": 8,
+        "unit": "kg",
+        "price": 96000
+    },
+    {
+        "transactionId": 12,
+        "name": "Kecap manis",
+        "quantity": 6,
+        "unit": "botol",
+        "price": 78000
+    },
+    {
+        "transactionId": 16,
+        "name": "Beras 5 kg",
+        "quantity": 3,
+        "unit": "karung",
+        "price": 195000
+    },
+    {
+        "transactionId": 16,
+        "name": "Air mineral galon",
+        "quantity": 4,
+        "unit": "galon",
+        "price": 88000
+    }
+]

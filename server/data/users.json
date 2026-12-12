@@ -1,0 +1,18 @@
+[
+    {
+        "id": 1,
+        "name": "Admin Kedai",
+        "email": "admin@demo.com",
+        "password": "admin12345",
+        "phoneNumber": "6281200000001",
+        "role": "Admin"
+    },
+    {
+        "id": 2,
+        "name": "Ibu Kedai",
+        "email": "ibu@demo.com",
+        "password": "ibu123456",
+        "phoneNumber": "6281200000002",
+        "role": "Owner"
+    }
+]

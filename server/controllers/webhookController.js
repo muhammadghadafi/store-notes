@@ -1,0 +1,115 @@
+const crypto = require('crypto')
+const { User, MessageLog } = require('../models')
+const { handleMessage } = require('../services/botService')
+const telegramService = require('../services/telegramService')
+
+class WebhookController {
+    // Chat masuk dari Telegram. Selalu balas 200 supaya Telegram tidak mengirim ulang
+    static async receiveTelegram(req, res, next) {
+        try {
+            // Pastikan request benar-benar dari Telegram (secret_token yang didaftarkan saat setWebhook)
+            const secret = req.headers['x-telegram-bot-api-secret-token'] || ''
+            const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET || ''
+            const isValid = webhookSecret.length > 0 &&
+                secret.length === webhookSecret.length &&
+                crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(webhookSecret))
+
+            if (!isValid) {
+                throw { name: 'Forbidden' }
+            }
+
+            const message = req.body?.message
+
+            // Hanya chat pribadi yang diproses (bukan grup / channel)
+            if (!message?.from || message.chat?.type !== 'private') {
+                return res.status(200).json({ message: 'No message to process' })
+            }
+
+            const chatId = message.chat.id
+            const telegramId = String(message.from.id)
+
+            // Ibu menekan tombol "Bagikan nomor HP" → hubungkan akun Telegram dengan user di database
+            if (message.contact) {
+                // Kontak harus milik pengirim sendiri, bukan kontak orang lain
+                if (String(message.contact.user_id) !== telegramId) {
+                    await telegramService.sendContactRequest(chatId, 'Tekan tombol di bawah untuk membagikan nomor HP kamu sendiri 🙏')
+                    return res.status(200).json({ message: 'Message ignored' })
+                }
+
+                let phoneNumber = message.contact.phone_number.replace(/\D/g, '')
+
+                if (phoneNumber.startsWith('0')) {
+                    phoneNumber = '62' + phoneNumber.slice(1)
+                }
+
+                const contactUser = await User.findOne({ where: { phoneNumber } })
+
+                if (!contactUser) {
+                    await MessageLog.create({ phoneNumber, message: '[Telegram] bagikan nomor', status: 'ignored' })
+                    await telegramService.sendMessage(chatId, 'Maaf, nomor ini belum terdaftar di Catatan Kedai. Minta admin menambahkan nomor kamu dulu ya 🙏')
+                    return res.status(200).json({ message: 'Message ignored' })
+                }
+
+                await contactUser.update({ telegramId })
+                await telegramService.sendMessage(chatId, `✅ Akun terhubung, halo ${contactUser.name}!\n\nSekarang kirim catatan lewat chat atau voice note di sini. Ketik *bantuan* untuk cara pakai.`)
+
+                return res.status(200).json({ message: 'Account connected' })
+            }
+
+            const user = await User.findOne({ where: { telegramId } })
+
+            // Belum terhubung → minta bagikan nomor HP
+            if (!user) {
+                await telegramService.sendContactRequest(chatId, 'Halo! 👋 Supaya bisa mencatat, hubungkan dulu akun kamu dengan menekan tombol "Bagikan nomor HP" di bawah.')
+                return res.status(200).json({ message: 'Message ignored' })
+            }
+
+            const isVoiceNote = Boolean(message.voice)
+            const text = message.text ? message.text.replace(/^\//, '') : `[${isVoiceNote ? 'voice note' : 'pesan lain'}]`
+
+            let result = {
+                status: 'failed',
+                reply: 'Maaf, bot baru bisa membaca pesan teks dan voice note 🙏'
+            }
+
+            if (message.text) {
+                result = await handleMessage(user, text)
+            }
+
+            if (isVoiceNote) {
+                result = await handleMessage(user, text, message.voice.file_id)
+            }
+
+            const messageLog = await MessageLog.create({
+                phoneNumber: user.phoneNumber,
+                message: `[Telegram] ${text}`,
+                status: result.status,
+                reply: result.reply,
+                userId: user.id
+            })
+
+            // Gagal kirim dicatat di log, catatan transaksi tetap tersimpan
+            try {
+                if (result.document) {
+                    await telegramService.sendDocument(chatId, result.document.buffer, result.document.fileName, result.reply)
+                } else {
+                    await telegramService.sendMessage(chatId, result.reply)
+                }
+            } catch (err) {
+                const description = err.response?.data?.description || err.message
+                console.log('Gagal kirim pesan Telegram:', description)
+
+                await messageLog.update({
+                    status: 'failed',
+                    reply: `${result.reply}\n\n[Balasan gagal terkirim: ${description}]`
+                })
+            }
+
+            res.status(200).json({ message: 'Message processed' })
+        } catch (err) {
+            next(err)
+        }
+    }
+}
+
+module.exports = WebhookController
