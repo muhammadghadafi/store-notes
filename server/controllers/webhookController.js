@@ -1,5 +1,8 @@
 const crypto = require('crypto')
+const { Op } = require('sequelize')
 const { User, MessageLog } = require('../models')
+const { isDemoMode, demoDailyLimit } = require('../helpers/demo')
+const { getToday } = require('../helpers/date')
 const { handleMessage } = require('../services/botService')
 const telegramService = require('../services/telegramService')
 
@@ -42,7 +45,19 @@ class WebhookController {
                     phoneNumber = '62' + phoneNumber.slice(1)
                 }
 
-                const contactUser = await User.findOne({ where: { phoneNumber } })
+                let contactUser = await User.findOne({ where: { phoneNumber } })
+
+                // Versi demo: pengunjung otomatis dibuatkan akun Owner demo
+                // Nomor HP asli tidak disimpan (diganti nomor palsu dari ID Telegram), supaya tidak terlihat di Log Chat
+                if (!contactUser && isDemoMode()) {
+                    contactUser = await User.create({
+                        name: message.from.first_name || 'Pengunjung',
+                        email: `tg${telegramId}@example.com`,
+                        password: crypto.randomBytes(16).toString('hex'),
+                        phoneNumber: `628${telegramId.padStart(7, '0').slice(-12)}`,
+                        role: 'Owner'
+                    })
+                }
 
                 if (!contactUser) {
                     await MessageLog.create({ phoneNumber, message: '[Telegram] bagikan nomor', status: 'ignored' })
@@ -62,6 +77,21 @@ class WebhookController {
             if (!user) {
                 await telegramService.sendContactRequest(chatId, 'Halo! 👋 Supaya bisa mencatat, hubungkan dulu akun kamu dengan menekan tombol "Bagikan nomor HP" di bawah.')
                 return res.status(200).json({ message: 'Message ignored' })
+            }
+
+            // Versi demo: batas chat per orang per hari, dicek sebelum memanggil Gemini
+            if (isDemoMode()) {
+                const todayCount = await MessageLog.count({
+                    where: {
+                        userId: user.id,
+                        createdAt: { [Op.gte]: new Date(`${getToday()}T00:00:00+07:00`) }
+                    }
+                })
+
+                if (todayCount >= demoDailyLimit) {
+                    await telegramService.sendMessage(chatId, `Batas demo ${demoDailyLimit} chat per hari sudah tercapai. Coba lagi besok ya 🙏`)
+                    return res.status(200).json({ message: 'Demo limit reached' })
+                }
             }
 
             const isVoiceNote = Boolean(message.voice)

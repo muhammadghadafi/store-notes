@@ -2,7 +2,7 @@
 
 A bookkeeping app for a small grocery shop (*warung sembako*). The owner records sales and expenses by chatting with a Telegram bot in everyday Indonesian, by text or voice note. Gemini AI turns each message into a transaction, and a mobile-first web app shows charts, reports, and lets you fix any record.
 
-> Demo: not deployed yet.
+> **Live demo:** coming soon. Log in with a demo account (Admin or Owner) or chat with the demo Telegram bot. Demo data resets every night.
 
 ## How it works
 
@@ -127,3 +127,4 @@ npm test
 - **Database:** Neon PostgreSQL through `DATABASE_URL`. Migrations run with `npx sequelize-cli db:migrate --env production`.
 - **Client:** Vercel (root directory `client`, `VITE_BASE_URL` set to the server address).
 - **First admin:** `npm run createAdmin -- "Name" email password 628xxxxxxxxxx`, run once against the production database.
+- **Demo:** the same code deployed again with its own database and bot, plus `DEMO_MODE=true` (server) and `VITE_DEMO_MODE=true` (client). Demo data resets nightly through `POST /cron/reset-demo`, bot visitors get an Owner account automatically (their real phone number is not stored), chats are limited to 20 per person per day, and adding users is locked.

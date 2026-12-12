@@ -114,6 +114,7 @@ Nomor HP akun demo adalah nomor palsu. Supaya akun Telegram asli bisa dihubungka
 | `TELEGRAM_BOT_TOKEN` | Token bot dari @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | Teks acak (huruf, angka, `_`, `-`) untuk memastikan webhook dari Telegram |
 | `TELEGRAM_WEBHOOK_URL` | Alamat publik server tanpa path, misalnya `https://xxx.trycloudflare.com`. Webhook didaftarkan otomatis saat server lokal start. Kosongkan setelah deploy |
+| `DEMO_MODE` | Isi `true` hanya di server demo. Mengaktifkan reset data, akun otomatis untuk pengunjung bot, batas 20 chat/hari, dan mengunci Tambah User |
 | `CRON_SECRET` | Teks acak untuk mengamankan endpoint `/cron/*`. Dikirim cron-job.org lewat header `Authorization: Bearer <CRON_SECRET>` |
 
 ### Menghubungkan bot Telegram
@@ -141,6 +142,21 @@ Server berjalan sebagai serverless function di Vercel (Express terdeteksi otomat
 | `/cron/reminder` | Setiap hari 20.00 |
 | `/cron/weekly-report` | Minggu 20.15 |
 | `/cron/monthly-report` | Tanggal 1, 08.00 |
+
+### Versi demo
+
+Kode yang sama dideploy kedua kali dengan database (Neon) dan bot Telegram sendiri, plus `DEMO_MODE=true`. Bedanya dengan versi asli:
+
+- `POST /cron/reset-demo` (setiap malam) mengosongkan semua data lalu mengisi ulang akun `admin@demo.com` / `ibu@demo.com` dan contoh transaksi 30 hari terakhir. Di server tanpa `DEMO_MODE` endpoint ini selalu 403.
+- Pengunjung bot yang menekan "Bagikan nomor HP" otomatis dibuatkan akun Owner. Nomor HP asli tidak disimpan (diganti `628` + ID Telegram).
+- Maksimal 20 chat per orang per hari (Gemini tidak dipanggil setelah batas).
+- `POST /users/add-user` dikunci (403).
+
+Pakai API key Gemini terpisah untuk demo supaya kuota versi asli tidak ikut terpakai. Saat mendaftarkan webhook bot demo dari laptop, timpa token di `.env` supaya bot asli tidak ikut pindah:
+
+```bash
+TELEGRAM_BOT_TOKEN=<token bot demo> TELEGRAM_WEBHOOK_SECRET=<secret demo> npm run setWebhook -- https://<server-demo>.vercel.app
+```
 
 ## Testing
 
@@ -195,6 +211,7 @@ Authorization: Bearer <access_token>
 | POST | `/cron/reminder` | cron-job.org (`CRON_SECRET`) |
 | POST | `/cron/weekly-report` | cron-job.org (`CRON_SECRET`) |
 | POST | `/cron/monthly-report` | cron-job.org (`CRON_SECRET`) |
+| POST | `/cron/reset-demo` | cron-job.org (`CRON_SECRET`), hanya server demo |
 
 ### Error umum
 
@@ -515,6 +532,10 @@ Response (200):
 ```
 
 `sentCount` adalah jumlah user yang berhasil dikirimi. Pengingat tidak dikirim (0) kalau hari itu sudah ada penjualan; laporan tidak dikirim (0) kalau periodenya kosong.
+
+### POST /cron/reset-demo
+
+Khusus server demo (`DEMO_MODE=true`), header sama seperti di atas. Response (200): `{ "message": "Success reset demo data", "transactionCount": 48 }`. Tanpa `DEMO_MODE` → 403.
 
 ## Keamanan
 

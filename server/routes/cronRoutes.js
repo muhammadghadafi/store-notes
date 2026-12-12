@@ -9,5 +9,6 @@ router.use(verifyCron)
 router.post('/reminder', CronController.sendReminder)
 router.post('/weekly-report', CronController.sendWeeklyReport)
 router.post('/monthly-report', CronController.sendMonthlyReport)
+router.post('/reset-demo', CronController.resetDemo)
 
 module.exports = router

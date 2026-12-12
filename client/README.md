@@ -56,6 +56,8 @@ npm run dev                   # http://localhost:5173
 | Variable | Description |
 |---|---|
 | `VITE_BASE_URL` | Server address without a trailing slash. Defaults to `http://localhost:3000` |
+| `VITE_DEMO_MODE` | `true` only on the demo deployment: shows demo account buttons on the login page and a demo banner |
+| `VITE_DEMO_BOT_URL` | Demo bot link (for example `https://t.me/<demo_bot>`), shown on the login page in demo mode |
 
 Demo accounts (from the server seeder): `admin@demo.com` / `admin12345` (Admin) and `ibu@demo.com` / `ibu123456` (Owner).
 

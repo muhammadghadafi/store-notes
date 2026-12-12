@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { LogIn, Store } from "lucide-react";
+import { LogIn, Send, Store, UserRound } from "lucide-react";
 import api from "../helpers/api";
 import { showNotification } from "../helpers/notification";
 import Button from "../components/Button";
+
+// Versi demo untuk portofolio (diatur lewat env, akun demo memang dibagikan ke pengunjung)
+const isDemoMode = import.meta.env.VITE_DEMO_MODE === "true";
+const demoBotUrl = import.meta.env.VITE_DEMO_BOT_URL;
+const demoAccounts = [
+    { role: "Admin", description: "Semua halaman", email: "admin@demo.com", password: "admin12345" },
+    { role: "Owner", description: "Pemilik warung", email: "ibu@demo.com", password: "ibu123456" }
+];
 
 export default function Login() {
     const [form, setForm] = useState({ email: "", password: "" });
@@ -25,6 +33,11 @@ export default function Login() {
                 [fieldName]: value
             };
         });
+    }
+
+    // Mengisi form dengan akun demo yang dipilih
+    function handleDemoAccount(account) {
+        setForm({ email: account.email, password: account.password });
     }
 
     async function handleSubmit(e) {
@@ -98,6 +111,43 @@ export default function Login() {
                         </div>
                         <Button buttonName="Masuk" icon={LogIn} loading={loading} className="w-full" />
                     </form>
+
+                    {/* Akun demo (hanya di versi demo) */}
+                    {isDemoMode && (
+                        <section className="mt-4 rounded-2xl border border-kunyit-200 bg-kunyit-50 p-4 dark:border-kunyit-600/40 dark:bg-kunyit-600/10">
+                            <h2 className="font-semibold text-stone-900 dark:text-stone-50">Coba versi demo</h2>
+                            <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">Pilih akun, lalu tekan Masuk. Data contoh direset setiap malam.</p>
+
+                            <div className="mt-3 grid grid-cols-2 gap-2">
+                                {demoAccounts.map((account) => (
+                                    <button
+                                        key={account.role}
+                                        type="button"
+                                        onClick={() => handleDemoAccount(account)}
+                                        className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition ${form.email === account.email ? "border-daun-600 bg-white ring-2 ring-daun-600/20 dark:bg-stone-900" : "border-stone-200 bg-white hover:border-daun-500 dark:border-stone-700 dark:bg-stone-900"}`}
+                                    >
+                                        <UserRound className="size-5 shrink-0 text-daun-600 dark:text-daun-400" aria-hidden="true" />
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-semibold text-stone-900 dark:text-stone-50">{account.role}</span>
+                                            <span className="block truncate text-xs text-stone-500 dark:text-stone-400">{account.description}</span>
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {demoBotUrl && (
+                                <a
+                                    href={demoBotUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1c8cc2]"
+                                >
+                                    <Send className="size-4" aria-hidden="true" />
+                                    Coba bot Telegram demo
+                                </a>
+                            )}
+                        </section>
+                    )}
                 </div>
             </main>
         </>

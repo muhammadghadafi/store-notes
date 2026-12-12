@@ -62,6 +62,13 @@ const errorHandler = (err, req, res, next) => {
         }
     }
 
+    if (err.name === 'DemoLocked') {
+        status = 403
+        response = {
+            message: 'This feature is disabled in demo mode'
+        }
+    }
+
     if (err.name === 'Forbidden') {
         status = 403
         response = {

@@ -1,6 +1,7 @@
 const { User } = require('../models')
 const { compare } = require('../helpers/bcrypt')
 const { signToken } = require('../helpers/jwt')
+const { isDemoMode } = require('../helpers/demo')
 
 class UserController {
     static async login(req, res, next) {
@@ -56,6 +57,11 @@ class UserController {
 
     static async addUser(req, res, next) {
         try {
+            // Versi demo: pengunjung tidak boleh menambah akun
+            if (isDemoMode()) {
+                throw { name: 'DemoLocked' }
+            }
+
             const { name, email, password, phoneNumber } = req.body || {}
 
             const user = await User.create({

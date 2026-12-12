@@ -30,7 +30,8 @@ export default function AddUser() {
             setForm(emptyForm);
         } catch (err) {
             const errors = err.response?.data?.errors?.map((error) => error.message).join(", ");
-            showNotification(errors || err.response?.data?.message || "Gagal menambah user");
+            const isDemoLocked = err.response?.data?.message === "This feature is disabled in demo mode";
+            showNotification(isDemoLocked ? "Tambah user dikunci di versi demo" : errors || err.response?.data?.message || "Gagal menambah user");
         } finally {
             setLoading(false);
         }
