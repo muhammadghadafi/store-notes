@@ -17,8 +17,8 @@ if (missingEnv.length > 0) {
     process.exit(1)
 }
 
-// Alamat publik server: dari .env, atau otomatis dari Render kalau dideploy di sana
-const webhookUrl = process.env.TELEGRAM_WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL
+// Dipakai saat menjalankan server di laptop (misalnya lewat tunnel). Di Vercel file ini tidak dipakai
+const webhookUrl = process.env.TELEGRAM_WEBHOOK_URL
 
 app.listen(port, async () => {
     console.log(`http://localhost:${port}`)

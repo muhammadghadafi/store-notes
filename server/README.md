@@ -28,7 +28,7 @@ Untung (perkiraan) = penjualan − modal − operasional. Penjualan dicatat seba
 | Auth | jsonwebtoken, bcryptjs |
 | AI | @google/genai (Gemini) |
 | Bot | Telegram Bot API lewat axios |
-| Pengingat | node-cron |
+| Jadwal | node-cron (lokal), cron-job.org memanggil endpoint `/cron/*` (production di Vercel) |
 | Export | exceljs, pdfkit |
 | Keamanan | helmet, express-rate-limit, cors |
 | Testing | Jest, Supertest |
@@ -113,7 +113,8 @@ Nomor HP akun demo adalah nomor palsu. Supaya akun Telegram asli bisa dihubungka
 | `GEMINI_API_KEY` | Dari [Google AI Studio](https://aistudio.google.com) |
 | `TELEGRAM_BOT_TOKEN` | Token bot dari @BotFather |
 | `TELEGRAM_WEBHOOK_SECRET` | Teks acak (huruf, angka, `_`, `-`) untuk memastikan webhook dari Telegram |
-| `TELEGRAM_WEBHOOK_URL` | Alamat publik server tanpa path, misalnya `https://xxx.trycloudflare.com`. Webhook didaftarkan otomatis saat server start |
+| `TELEGRAM_WEBHOOK_URL` | Alamat publik server tanpa path, misalnya `https://xxx.trycloudflare.com`. Webhook didaftarkan otomatis saat server lokal start. Kosongkan setelah deploy |
+| `CRON_SECRET` | Teks acak untuk mengamankan endpoint `/cron/*`. Dikirim cron-job.org lewat header `Authorization: Bearer <CRON_SECRET>` |
 
 ### Menghubungkan bot Telegram
 
@@ -121,6 +122,25 @@ Nomor HP akun demo adalah nomor palsu. Supaya akun Telegram asli bisa dihubungka
 2. Isi `TELEGRAM_WEBHOOK_SECRET` dengan teks acak.
 3. Buka server ke internet (misalnya `cloudflared tunnel --url http://localhost:3000`), isi `TELEGRAM_WEBHOOK_URL` dengan alamat tunnel, lalu start server. Muncul log "Webhook Telegram terdaftar".
 4. User membuka bot, tekan **Start**, lalu **Bagikan nomor HP**. Nomor harus sudah terdaftar di tabel `Users`.
+
+## Deploy (Vercel + Neon)
+
+Server berjalan sebagai serverless function di Vercel (Express terdeteksi otomatis dari `app.js`). `bin/www.js` dan `node-cron` hanya dipakai di lokal, jadi jadwal di production dipanggil dari luar oleh cron-job.org.
+
+1. **Database (Neon):** buat project, lalu dari laptop jalankan migrasi dan buat Admin pertama dengan `NODE_ENV=production` dan `DATABASE_URL` berisi connection string Neon:
+   ```bash
+   npx sequelize-cli db:migrate --env production
+   npm run createAdmin -- "Nama" email password 628xxxxxxxxxx
+   ```
+2. **Server (Vercel):** import repo, Root Directory `server`. Env: `NODE_ENV=production`, `DATABASE_URL` (connection string Neon versi pooled), `SECRET_KEY`, `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `CRON_SECRET`, `CLIENT_URL`.
+3. **Webhook Telegram:** sekali dari laptop: `npm run setWebhook -- https://<alamat-server>.vercel.app`.
+4. **Jadwal (cron-job.org, zona waktu Asia/Jakarta):** semua `POST` dengan header `Authorization: Bearer <CRON_SECRET>`.
+
+| Endpoint | Jadwal |
+|---|---|
+| `/cron/reminder` | Setiap hari 20.00 |
+| `/cron/weekly-report` | Minggu 20.15 |
+| `/cron/monthly-report` | Tanggal 1, 08.00 |
 
 ## Testing
 
@@ -172,6 +192,9 @@ Authorization: Bearer <access_token>
 | GET | `/reports/export` | Login |
 | GET | `/message-logs` | Admin |
 | POST | `/webhooks/telegram` | Telegram (secret token) |
+| POST | `/cron/reminder` | cron-job.org (`CRON_SECRET`) |
+| POST | `/cron/weekly-report` | cron-job.org (`CRON_SECRET`) |
+| POST | `/cron/monthly-report` | cron-job.org (`CRON_SECRET`) |
 
 ### Error umum
 
@@ -480,6 +503,18 @@ Error: 401, 403.
 ### POST /webhooks/telegram
 
 Menerima chat dari Telegram. Request wajib membawa header `X-Telegram-Bot-Api-Secret-Token` yang sama dengan `TELEGRAM_WEBHOOK_SECRET`; tanpa itu 403. Hanya chat pribadi yang diproses. Akun yang belum terhubung diminta membagikan nomor HP (kontak harus milik pengirim sendiri). Request yang lolos selalu dibalas 200.
+
+### POST /cron/reminder, /cron/weekly-report, /cron/monthly-report
+
+Menjalankan pengingat harian, laporan mingguan, atau laporan bulanan lewat Telegram. Wajib header `Authorization: Bearer <CRON_SECRET>`; tanpa itu atau salah → 403.
+
+Response (200):
+
+```json
+{ "message": "Success send daily reminder", "sentCount": 1 }
+```
+
+`sentCount` adalah jumlah user yang berhasil dikirimi. Pengingat tidak dikirim (0) kalau hari itu sudah ada penjualan; laporan tidak dikirim (0) kalau periodenya kosong.
 
 ## Keamanan
 

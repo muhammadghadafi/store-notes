@@ -163,14 +163,17 @@ Ditambahkan 11 Des 2026 menggantikan WhatsApp. Telegram gratis, tanpa kartu dan 
 
 ## Deploy versi asli (gratis)
 
-Server Render (free, tidur kalau 15 menit tidak diakses → dibangunkan cron-job.org tiap 10 menit), database Neon, client Vercel. Versi demo untuk portofolio dibuat terpisah nanti (bot & database sendiri).
+Server dan client di Vercel (Hobby, tanpa kartu), database Neon. Render batal karena minta verifikasi kartu dan kartu blu ditolak. Di Vercel server serverless, jadi node-cron diganti cron-job.org yang memanggil endpoint `/cron/*`. Versi demo untuk portofolio dibuat terpisah nanti (bot & database sendiri).
 
-- [x] Siapkan kode: `GET /` cek server, cek env wajib di `bin/www.js`, webhook otomatis pakai `RENDER_EXTERNAL_URL`, `scripts/createAdmin.js`, `client/vercel.json`
-- [ ] Upload ke GitHub (user)
-- [ ] Neon: buat database, migrate dari laptop, buat akun Admin
-- [ ] Render: deploy server + isi env
-- [ ] Vercel: deploy client, isi `VITE_BASE_URL`; isi `CLIENT_URL` di Render
-- [ ] cron-job.org: panggil `GET /` tiap 10 menit
+- [x] Siapkan kode: `GET /` cek server, cek env wajib di `bin/www.js`, `scripts/createAdmin.js`, `client/vercel.json`
+- [x] Upload ke GitHub (repo `store-notes`, branch `development`)
+- [x] Neon: buat database (Singapore), migrate dari laptop, buat akun Admin
+- [x] Kode untuk Vercel: `/cron/reminder`, `/cron/weekly-report`, `/cron/monthly-report` (`verifyCron`, `CRON_SECRET`), `scripts/setWebhook.js`, `pg` di models, pool 2 + test (99 lulus)
+- [ ] Push perubahan ke GitHub (user)
+- [ ] Vercel server: Root Directory `server`, isi env (DATABASE_URL versi pooled)
+- [ ] Daftarkan webhook: `npm run setWebhook -- https://<server>.vercel.app`
+- [ ] Vercel client: Root Directory `client`, isi `VITE_BASE_URL`; isi `CLIENT_URL` di server
+- [ ] cron-job.org: 3 job (20.00 harian, Minggu 20.15, tanggal 1 08.00 WIB) dengan header `Authorization: Bearer <CRON_SECRET>`
 - [ ] Kosongkan `TELEGRAM_WEBHOOK_URL` di `.env` laptop (supaya server lokal tidak merebut webhook)
 - [ ] Tes: login web, tambah akun ibu, hubungkan Telegram
 - [ ] Versi demo terpisah untuk portofolio

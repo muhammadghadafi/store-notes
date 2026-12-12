@@ -25,6 +25,11 @@
         "require": true,
         "rejectUnauthorized": false
       }
+    },
+    "pool": {
+      "max": 2,
+      "min": 0,
+      "idle": 10000
     }
   }
 }

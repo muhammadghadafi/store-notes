@@ -9,6 +9,11 @@ const env = process.env.NODE_ENV || 'development';
 const config = require(__dirname + '/../config/config.json')[env];
 const db = {};
 
+// Di Vercel, library pg harus di-require langsung supaya ikut terbawa saat deploy
+if (env === 'production') {
+  config.dialectModule = require('pg');
+}
+
 let sequelize;
 if (config.use_env_variable) {
   sequelize = new Sequelize(process.env[config.use_env_variable], config);

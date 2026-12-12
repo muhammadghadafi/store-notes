@@ -9,7 +9,8 @@
     "dbTest": "sequelize db:create --env test",
     "migrateTest": "sequelize db:migrate --env test",
     "dropTest": "sequelize db:drop --env test",
-    "createAdmin": "node scripts/createAdmin.js"
+    "createAdmin": "node scripts/createAdmin.js",
+    "setWebhook": "node scripts/setWebhook.js"
   },
   "engines": {
     "node": "24.x"

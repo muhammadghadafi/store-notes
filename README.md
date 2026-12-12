@@ -60,10 +60,10 @@ Profit (estimate) = sales − stock purchases − operating costs. Sales are rec
 | Auth & security | JWT, bcryptjs, helmet, express-rate-limit, CORS |
 | AI | Gemini (`@google/genai`) for text, voice notes, and questions |
 | Bot | Telegram Bot API (webhook) |
-| Jobs | node-cron (reminders and scheduled reports) |
+| Jobs | node-cron locally, cron-job.org hitting `/cron/*` endpoints in production |
 | Export | exceljs, pdfkit |
 | Client | React 19, Vite, React Router, Tailwind CSS v4, Recharts, lucide-react, vite-plugin-pwa |
-| Testing | Jest, Supertest (93 tests, Telegram and Gemini mocked) |
+| Testing | Jest, Supertest (99 tests, Telegram and Gemini mocked) |
 
 ## Project structure
 
@@ -122,7 +122,8 @@ npm test
 
 ## Deployment
 
-- **Server:** Render (root directory `server`, start command `npm start`). The Telegram webhook is registered automatically on start, using `RENDER_EXTERNAL_URL`.
+- **Server:** Vercel serverless function (root directory `server`, Express detected from `app.js`). The Telegram webhook is registered once with `npm run setWebhook -- https://<server>.vercel.app`.
+- **Scheduled jobs:** cron-job.org calls `POST /cron/reminder`, `/cron/weekly-report`, and `/cron/monthly-report` with a `CRON_SECRET` bearer token, since serverless functions can't run `node-cron`.
 - **Database:** Neon PostgreSQL through `DATABASE_URL`. Migrations run with `npx sequelize-cli db:migrate --env production`.
 - **Client:** Vercel (root directory `client`, `VITE_BASE_URL` set to the server address).
 - **First admin:** `npm run createAdmin -- "Name" email password 628xxxxxxxxxx`, run once against the production database.
