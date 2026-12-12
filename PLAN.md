@@ -86,7 +86,7 @@ Relasi: `User` hasMany `Transaction`, `Transaction` hasMany `TransactionItem`, `
 
 ## Catatan
 
-- Bot WhatsApp sempat dibuat, tapi dihapus 12 Des 2026 karena akun Meta terkunci (error 131031, kartu ditolak). Sekarang hanya Telegram.
+- Bot WhatsApp sempat dibuat, tapi dihapus 12 Des 2026 karena akun WhatsApp Business terkunci (error 131031) sebelum verifikasi pembayaran Meta selesai. Sekarang hanya Telegram.
 - Server harus selalu nyala untuk webhook & pengingat. Dipertimbangkan saat deploy.
 - Nomor HP asli tidak ditulis di `data/users.json` (masuk repo); dimasukkan langsung ke database.
 
@@ -146,7 +146,7 @@ Ditambahkan 11 Des 2026 menggantikan WhatsApp. Telegram gratis, tanpa kartu dan 
 - `POST /webhooks/telegram` dicek header secret; webhook didaftarkan otomatis saat server start (`TELEGRAM_WEBHOOK_URL`)
 - Pengingat 20.00 lewat Telegram untuk Owner yang sudah terhubung (tanpa template)
 - Log chat Telegram diberi awalan `[Telegram]`, transaksi `source: 'telegram'`
-- Supaya bot jalan terus tanpa laptop: deploy server (misalnya Render), lalu isi `TELEGRAM_WEBHOOK_URL` dengan alamat server
+- Production: server di Vercel, webhook didaftarkan sekali dengan `npm run setWebhook -- <alamat server>` (lihat bagian Deploy)
 
 - [x] Migration `telegramId`, `telegramService.js`, `receiveTelegram`, pengingat, client label + test (99 lulus)
 - [x] Buat bot di @BotFather (`@catatankedai_bot`), isi `TELEGRAM_BOT_TOKEN` di `.env`
@@ -163,7 +163,7 @@ Ditambahkan 11 Des 2026 menggantikan WhatsApp. Telegram gratis, tanpa kartu dan 
 
 ## Deploy versi asli (gratis)
 
-Server dan client di Vercel (Hobby, tanpa kartu), database Neon. Render batal karena minta verifikasi kartu dan kartu blu ditolak. Di Vercel server serverless, jadi node-cron diganti cron-job.org yang memanggil endpoint `/cron/*`. Versi demo untuk portofolio dibuat terpisah nanti (bot & database sendiri).
+Server dan client di Vercel (Hobby, tanpa kartu), database Neon. Render batal karena akun baru diminta verifikasi kartu. Di Vercel server serverless, jadi node-cron diganti cron-job.org yang memanggil endpoint `/cron/*`. Versi demo untuk portofolio dibuat terpisah (lihat bagian Versi demo).
 
 - [x] Siapkan kode: `GET /` cek server, cek env wajib di `bin/www.js`, `scripts/createAdmin.js`, `client/vercel.json`
 - [x] Upload ke GitHub (repo `store-notes`, branch `development`)

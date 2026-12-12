@@ -1,5 +1,7 @@
 # Store Notes (Catatan Kedai)
 
+[![CI](https://github.com/muhammadghadafi/store-notes/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/muhammadghadafi/store-notes/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A bookkeeping app for a small grocery shop (*warung sembako*). The owner records sales and expenses by chatting with a Telegram bot in everyday Indonesian, by text or voice note. Gemini AI turns each message into a transaction, and a mobile-first web app shows charts, reports, and lets you fix any record.
 
 > **Live demo:** [store-notes-demo.vercel.app](https://store-notes-demo.vercel.app) · Demo bot: [@catatankedai_demo_bot](https://t.me/catatankedai_demo_bot)
@@ -65,7 +67,7 @@ Profit (estimate) = sales − stock purchases − operating costs. Sales are rec
 | Jobs | node-cron locally, cron-job.org hitting `/cron/*` endpoints in production |
 | Export | exceljs, pdfkit |
 | Client | React 19, Vite, React Router, Tailwind CSS v4, Recharts, lucide-react, vite-plugin-pwa |
-| Testing | Jest, Supertest (99 tests, Telegram and Gemini mocked) |
+| Testing | Jest, Supertest (110 tests, Telegram and Gemini mocked) |
 
 ## Project structure
 
