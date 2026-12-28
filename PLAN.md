@@ -201,7 +201,7 @@ Kode sama, deploy kedua: database `demodb` (project Neon yang sama), bot demo ba
 - [x] GitHub Actions: test server (PostgreSQL) + lint & build client, badge di README (hijau)
 - [x] LICENSE (MIT)
 - [ ] Screenshot dari versi demo di `docs/screenshots/` + pasang di README
-- [ ] Ubah repo jadi public (user)
+- [x] Ubah repo jadi public (user)
 
 ## Perbaikan bug (28 Des 2026)
 
@@ -209,5 +209,6 @@ Kode sama, deploy kedua: database `demodb` (project Neon yang sama), bot demo ba
 - [x] API: tanggal yang tidak ada di kalender, angka melebihi batas database, dan request rusak dibalas 400/413 (bukan 500)
 - [x] Client: tampilan gagal + tombol "Coba lagi" (dulu layar putih saat offline), filter dan bulan yang diganti cepat, download PDF saat IDM aktif, "Rp" menimpa angka, angka kartu terpotong, label grafik terpotong, tombol halaman di HP, menu atas di tablet, notifikasi yang menghalangi tombol kirim
 - [x] Test server 131 lulus, alur web dicek di Chrome (HP + laptop), kalimat bot dicek dengan Gemini asli
-- [ ] Demo client `store-notes-demo.vercel.app` masih 404 (`DEPLOYMENT_NOT_FOUND`): cek deployment production dan Branch Tracking di Vercel; `CLIENT_URL` di server demo juga belum diisi (user)
+- [ ] Web demo ada di `store-notes-2ov7.vercel.app` (masih kode lama), sedangkan alamat di README `store-notes-demo.vercel.app` belum terpasang (404). Di Vercel: pasang domainnya ke project itu, set Branch Tracking production ke `development`, lalu isi `CLIENT_URL` di server demo (user)
+- [ ] Reset data demo tiap malam tidak jalan sejak 12 Des 2026: cek riwayat job di cron-job.org (user)
 - [x] `npm audit` server: 0 high. `unzipper` dan `uuid` di dalam `exceljs` dipaksa ke versi aman lewat `overrides` di `server/package.json` (boleh dihapus kalau `exceljs` sudah merilis versi baru yang aman). Export Excel dites ulang: isi file sama seperti sebelumnya, terbuka di Microsoft Excel, jalan di Node 24. Sisa moderate dari `uuid` di `sequelize`: fungsi yang bermasalah (v3/v5/v6) tidak dipakai Sequelize
