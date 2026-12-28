@@ -107,7 +107,8 @@ module.exports = (sequelize, DataTypes) => {
   });
 
   User.beforeCreate((user) => {
-    user.password = hash(user.password)
+    // String() supaya password berupa angka (12345678) tidak membuat bcrypt error
+    user.password = hash(String(user.password))
   })
 
   return User;

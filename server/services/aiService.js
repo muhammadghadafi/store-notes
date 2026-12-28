@@ -7,7 +7,7 @@ const responseSchema = {
     properties: {
         intent: {
             type: Type.STRING,
-            enum: ['catat', 'laporan', 'laporan_pdf', 'batal', 'tanya', 'bantuan']
+            enum: ['catat', 'campur', 'laporan', 'laporan_pdf', 'batal', 'tanya', 'bantuan']
         },
         type: {
             type: Type.STRING,
@@ -39,7 +39,8 @@ const createPrompt = (today, input) => {
     return `Kamu membaca chat Telegram pemilik warung sembako. Hari ini tanggal ${today}.
 
 Tentukan intent:
-- "catat": mencatat uang masuk atau keluar.
+- "catat": mencatat uang masuk saja, atau uang keluar saja.
+- "campur": satu chat mencatat uang masuk DAN uang keluar sekaligus (contoh: "jualan 850rb terus beli beras 600rb").
 - "laporan": minta laporan, rekap, atau untung.
 - "laporan_pdf": minta laporan dalam bentuk file, PDF, atau dokumen.
 - "batal": membatalkan catatan terakhir.

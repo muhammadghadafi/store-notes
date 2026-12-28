@@ -4,6 +4,7 @@ process.env.TELEGRAM_WEBHOOK_SECRET = 'test-telegram-secret'
 jest.mock('../services/aiService', () => ({ parseMessage: jest.fn(), parseVoiceNote: jest.fn(), answerQuestion: jest.fn() }))
 jest.mock('../services/telegramService', () => ({ sendMessage: jest.fn(), sendDocument: jest.fn(), sendContactRequest: jest.fn(), downloadFile: jest.fn(), setWebhook: jest.fn() }))
 
+const { inspect } = require('util')
 const request = require('supertest')
 const app = require('../app')
 const { sequelize, User, Transaction, TransactionItem, MessageLog } = require('../models')
@@ -11,6 +12,7 @@ const { parseMessage, parseVoiceNote, answerQuestion } = require('../services/ai
 const telegramService = require('../services/telegramService')
 const { hash } = require('../helpers/bcrypt')
 const { signToken } = require('../helpers/jwt')
+const { getToday } = require('../helpers/date')
 
 const ownerTelegramId = 777001
 const strangerTelegramId = 777999
@@ -69,6 +71,14 @@ describe('POST /webhooks/telegram - keamanan', () => {
 
     test('403 - secret salah', async () => {
         const response = await postTelegram(createBody(ownerTelegramId, { text: 'halo' }), 'secret-palsu')
+
+        expect(response.status).toBe(403)
+    })
+
+    test('403 - secret berisi huruf non-ASCII dengan panjang yang sama', async () => {
+        // Satu huruf é dikirim sebagai 2 byte dan dibaca server sebagai 2 huruf
+        const secret = 'é'.repeat(process.env.TELEGRAM_WEBHOOK_SECRET.length / 2)
+        const response = await postTelegram(createBody(ownerTelegramId, { text: 'halo' }), secret)
 
         expect(response.status).toBe(403)
     })
@@ -145,6 +155,24 @@ describe('POST /webhooks/telegram - hubungkan akun', () => {
         }))
 
         expect(response.body.message).toBe('Account connected')
+    })
+})
+
+describe('POST /webhooks/telegram - pindah akun', () => {
+    test('Telegram yang sudah terhubung ke akun lain → pindah ke akun dengan nomor baru', async () => {
+        await User.update({ telegramId: String(ownerTelegramId) }, { where: { id: 2 } })
+
+        const response = await postTelegram(createBody(ownerTelegramId, {
+            contact: { phone_number: '6281200000001', first_name: 'Admin', user_id: ownerTelegramId }
+        }))
+
+        expect(response.status).toBe(200)
+        expect(response.body.message).toBe('Account connected')
+        expect((await User.findByPk(1)).telegramId).toBe(String(ownerTelegramId))
+        expect((await User.findByPk(2)).telegramId).toBeNull()
+
+        await User.update({ telegramId: null }, { where: { id: 1 } })
+        await User.update({ telegramId: String(ownerTelegramId) }, { where: { id: 2 } })
     })
 })
 
@@ -268,6 +296,29 @@ describe('POST /webhooks/telegram - catat', () => {
         expect(log.message).toBe('[Telegram] [voice note]')
     })
 
+    test('Telegram menolak pesan (bot diblokir) → tetap 200, token bot tidak tercetak di log', async () => {
+        const createTelegramError = () => {
+            const err = new Error('Request failed with status code 403')
+            err.config = { url: 'https://api.telegram.org/botTOKEN-RAHASIA/sendMessage' }
+            err.response = { data: { description: 'Forbidden: bot was blocked by the user' } }
+            return err
+        }
+        telegramService.sendContactRequest.mockRejectedValueOnce(createTelegramError())
+        telegramService.sendMessage.mockRejectedValueOnce(createTelegramError())
+        telegramService.downloadFile.mockRejectedValueOnce(createTelegramError())
+        const log = jest.spyOn(console, 'log').mockImplementation(() => {})
+
+        const strangerResponse = await postTelegram(createBody(strangerTelegramId, { text: 'halo' }))
+        const voiceResponse = await postTelegram(createBody(ownerTelegramId, { voice: { file_id: 'voice-1', duration: 1, mime_type: 'audio/ogg' } }))
+        const logs = inspect(log.mock.calls, { depth: null })
+        log.mockRestore()
+
+        expect(strangerResponse.status).toBe(200)
+        expect(voiceResponse.status).toBe(200)
+        expect(logs).toContain('status code 403')
+        expect(logs).not.toContain('TOKEN-RAHASIA')
+    })
+
     test('stiker / foto tidak diproses AI', async () => {
         const response = await postTelegram(createBody(ownerTelegramId, { sticker: { file_id: 'sticker-1' } }))
 
@@ -329,6 +380,17 @@ describe('POST /webhooks/telegram - aturan catat', () => {
         expect(transaction.TransactionItems[0].name).toBe('Bayar listrik')
     })
 
+    test('uang masuk dan keluar di satu chat → tidak disimpan, diminta kirim satu-satu', async () => {
+        parseMessage.mockResolvedValue({ intent: 'campur', type: 'penjualan', total: 0, items: [] })
+        const countBefore = await Transaction.count()
+
+        const response = await postTelegram(createBody(ownerTelegramId, { text: 'jualan 850rb terus beli beras 600rb' }))
+
+        expect(response.status).toBe(200)
+        expect(await Transaction.count()).toBe(countBefore)
+        expect(telegramService.sendMessage).toHaveBeenCalledWith(ownerTelegramId, expect.stringContaining('Kirim satu-satu'))
+    })
+
     test('hasil AI tidak lengkap → tidak disimpan, balas cara pakai', async () => {
         parseMessage.mockResolvedValue({ intent: 'catat', type: 'penjualan' })
         const countBefore = await Transaction.count()
@@ -346,6 +408,60 @@ describe('POST /webhooks/telegram - aturan catat', () => {
 
         const transaction = await Transaction.findOne({ where: { total: 100000 } })
         expect(transaction.date).not.toBe('2999-01-01')
+    })
+
+    test('tanggal yang tidak ada di kalender dari AI diganti hari ini', async () => {
+        parseMessage.mockResolvedValue({ intent: 'catat', type: 'penjualan', total: 110000, date: '2026-02-31' })
+
+        const response = await postTelegram(createBody(ownerTelegramId, { text: 'jualan 110rb' }))
+
+        expect(response.status).toBe(200)
+        expect(await Transaction.count({ where: { total: 110000 } })).toBe(1)
+    })
+
+    test('angka terlalu besar → tidak disimpan, tetap dibalas dan 200', async () => {
+        parseMessage.mockResolvedValue({ intent: 'catat', type: 'penjualan', total: 5000000000, note: 'Jualan' })
+        const countBefore = await Transaction.count()
+
+        const response = await postTelegram(createBody(ownerTelegramId, { text: 'jualan 5 miliar' }))
+
+        expect(response.status).toBe(200)
+        expect(await Transaction.count()).toBe(countBefore)
+        expect(telegramService.sendMessage).toHaveBeenCalledWith(ownerTelegramId, expect.stringContaining('terlalu besar'))
+    })
+
+    test('gagal menyimpan ke database → balas gangguan, status failed, tetap 200', async () => {
+        parseMessage.mockResolvedValue({ intent: 'catat', type: 'penjualan', total: 120000, note: 'Jualan' })
+        jest.spyOn(Transaction, 'create').mockRejectedValueOnce(new Error('Connection lost'))
+        jest.spyOn(console, 'log').mockImplementation(() => {})
+
+        const response = await postTelegram(createBody(ownerTelegramId, { text: 'jualan 120rb' }))
+
+        expect(response.status).toBe(200)
+        expect(telegramService.sendMessage).toHaveBeenCalledWith(ownerTelegramId, expect.stringContaining('gangguan'))
+
+        const log = await MessageLog.findOne({ order: [['id', 'DESC']] })
+        expect(log.status).toBe('failed')
+        Transaction.create.mockRestore()
+        console.log.mockRestore()
+    })
+
+    test('tanya saat catatan lebih dari 300 → catatan terbaru tetap ikut dibaca', async () => {
+        const today = getToday()
+        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+
+        await Transaction.bulkCreate([
+            ...Array.from({ length: 300 }, () => ({ date: yesterday, type: 'penjualan', total: 1000, source: 'web', userId: 2 })),
+            { date: today, type: 'penjualan', total: 987654, source: 'web', userId: 2 }
+        ])
+        parseMessage.mockResolvedValue({ intent: 'tanya' })
+        answerQuestion.mockResolvedValue('Hari ini Rp987.654')
+
+        await postTelegram(createBody(ownerTelegramId, { text: 'hari ini dapat berapa?' }))
+
+        const lines = answerQuestion.mock.calls[0][1].split('\n')
+        expect(lines).toHaveLength(300)
+        expect(lines.at(-1)).toContain('Rp987.654')
     })
 
     test('batal tanpa catatan 10 menit terakhir', async () => {

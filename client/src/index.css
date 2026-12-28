@@ -58,16 +58,31 @@ body {
     @apply bg-krem text-stone-800 antialiased dark:bg-stone-950 dark:text-stone-100;
 }
 
-/* Kolom input standar */
-.input {
-    @apply w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-daun-500 focus:ring-4 focus:ring-daun-100 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-daun-400 dark:focus:ring-daun-900/50;
+/* Notifikasi: tidak menghalangi tombol di bawahnya (hanya tombol x yang bisa diklik).
+   Lebarnya diatur di sini, karena aturan bawaan library hilang saat build dan di HP jadi sempit */
+.toastify {
+    width: fit-content;
+    max-width: min(28rem, 100% - 2rem);
+    pointer-events: none;
 }
 
-.label {
-    @apply mb-1.5 block text-sm font-semibold text-stone-700 dark:text-stone-300;
+.toastify .toast-close {
+    pointer-events: auto;
 }
 
-/* Kartu putih standar */
-.card {
-    @apply rounded-2xl border border-stone-200/80 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900;
+/* Class buatan sendiri ditaruh di layer components, supaya bisa ditimpa utility (misalnya "input pl-12") */
+@layer components {
+    /* Kolom input standar */
+    .input {
+        @apply w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-daun-500 focus:ring-4 focus:ring-daun-100 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-daun-400 dark:focus:ring-daun-900/50;
+    }
+
+    .label {
+        @apply mb-1.5 block text-sm font-semibold text-stone-700 dark:text-stone-300;
+    }
+
+    /* Kartu putih standar */
+    .card {
+        @apply rounded-2xl border border-stone-200/80 bg-white shadow-sm dark:border-stone-800 dark:bg-stone-900;
+    }
 }

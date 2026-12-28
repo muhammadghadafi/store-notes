@@ -60,6 +60,10 @@ module.exports = (sequelize, DataTypes) => {
         min: {
           args: [1],
           msg: 'Item price must be greater than 0'
+        },
+        max: {
+          args: [2147483647],
+          msg: 'Item price is too large (maximum 2147483647)'
         }
       }
     }

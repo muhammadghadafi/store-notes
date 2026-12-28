@@ -147,6 +147,7 @@ export default function TransactionForm({ formName, handleSubmit, transaction, l
                                             id={`item-name-${index}`}
                                             type="text"
                                             required
+                                            maxLength={255}
                                             placeholder="Nama barang, misal: Beras"
                                             value={item.name}
                                             onChange={(e) => handleItem(index, e.target.value, "name")}
@@ -183,6 +184,7 @@ export default function TransactionForm({ formName, handleSubmit, transaction, l
                                             <input
                                                 id={`item-unit-${index}`}
                                                 type="text"
+                                                maxLength={255}
                                                 placeholder="Satuan (kg, dus)"
                                                 value={item.unit}
                                                 onChange={(e) => handleItem(index, e.target.value, "unit")}

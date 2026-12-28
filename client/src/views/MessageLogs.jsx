@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, RotateCcw } from "lucide-react";
 import api from "../helpers/api";
-import { showNotification } from "../helpers/notification";
 import Loading from "../components/Loading";
 import Button from "../components/Button";
 
@@ -14,14 +13,16 @@ const statusInfo = {
 export default function MessageLogs() {
     const [messageLogs, setMessageLogs] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     async function fetchMessageLogs() {
         try {
             setLoading(true);
+            setError("");
             const { data } = await api.get("/message-logs");
             setMessageLogs(data.messageLogs);
-        } catch (err) {
-            showNotification(err.response?.data?.message || "Gagal memuat log chat");
+        } catch {
+            setError("Gagal memuat log chat");
         } finally {
             setLoading(false);
         }
@@ -38,11 +39,17 @@ export default function MessageLogs() {
                     <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-3xl dark:text-stone-50">Log chat bot</h1>
                     <p className="text-sm text-stone-500 dark:text-stone-400">50 pesan terakhir yang masuk ke bot</p>
                 </div>
-                <Button type="button" variant="secondary" buttonName="Muat ulang" icon={RefreshCw} loading={loading} onClick={fetchMessageLogs} />
+                <Button type="button" variant="secondary" buttonName="Muat ulang" icon={RefreshCw} loading={loading} onClick={fetchMessageLogs} className="shrink-0 max-sm:px-3 max-sm:text-sm" />
             </section>
 
             {loading ? (
                 <Loading />
+            ) : error ? (
+                <div className="card p-10 text-center">
+                    <p className="font-semibold text-stone-900 dark:text-stone-50">{error}</p>
+                    <p className="mb-5 mt-1 text-sm text-stone-500 dark:text-stone-400">Cek koneksi internet, lalu coba lagi.</p>
+                    <Button type="button" variant="secondary" buttonName="Coba lagi" icon={RotateCcw} onClick={fetchMessageLogs} />
+                </div>
             ) : messageLogs.length === 0 ? (
                 <div className="card p-10 text-center text-stone-500 dark:text-stone-400">Belum ada pesan masuk.</div>
             ) : (

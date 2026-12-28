@@ -2,7 +2,7 @@ process.env.NODE_ENV = 'test'
 
 const request = require('supertest')
 const app = require('../app')
-const { sequelize, TransactionItem } = require('../models')
+const { sequelize, Transaction, TransactionItem } = require('../models')
 const { hash } = require('../helpers/bcrypt')
 const { signToken } = require('../helpers/jwt')
 
@@ -189,6 +189,37 @@ describe('POST /transactions', () => {
         expect(response.status).toBe(400)
     })
 
+    test('400 - tanggal yang tidak ada di kalender', async () => {
+        const response = await request(app)
+            .post('/transactions')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({ type: 'penjualan', total: 1000, date: '2026-02-31' })
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Date format must be YYYY-MM-DD')
+    })
+
+    test('400 - total melebihi batas database, pesannya jelas', async () => {
+        const response = await request(app)
+            .post('/transactions')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({ type: 'penjualan', total: 5000000000 })
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Validation error')
+        expect(response.body.errors[0].message).toBe('Total is too large (maximum 2147483647)')
+    })
+
+    test('413 - body terlalu besar', async () => {
+        const response = await request(app)
+            .post('/transactions')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({ type: 'penjualan', total: 1000, note: 'x'.repeat(200 * 1024) })
+
+        expect(response.status).toBe(413)
+        expect(response.body.message).toBe('Request body is too large')
+    })
+
     test('400 - items kosong', async () => {
         const response = await request(app)
             .post('/transactions')
@@ -235,6 +266,43 @@ describe('PUT /transactions/:id', () => {
         expect(response.body.transaction).toHaveProperty('total', 105000)
     })
 
+    test('400 - barang tanpa nama, daftar barang lama tidak berubah', async () => {
+        const before = await TransactionItem.findAll({ where: { transactionId: 2 }, raw: true })
+
+        const response = await request(app)
+            .put('/transactions/2')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({ items: [{ name: '', price: 10000 }] })
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Validation error')
+        expect(response.body.errors[0]).toEqual({ field: 'name', message: 'Item name is required' })
+        expect(await TransactionItem.findAll({ where: { transactionId: 2 }, raw: true })).toEqual(before)
+    })
+
+    test('400 - ubah total saja di transaksi yang punya barang', async () => {
+        const response = await request(app)
+            .put('/transactions/2')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({ total: 1 })
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Total is calculated from items, please send items')
+    })
+
+    test('200 - total yang nilainya sama boleh ikut dikirim saat mengubah catatan', async () => {
+        const { total } = await Transaction.findByPk(2)
+
+        const response = await request(app)
+            .put('/transactions/2')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .send({ note: 'Catatan baru', total })
+
+        expect(response.status).toBe(200)
+        expect(response.body.transaction).toHaveProperty('note', 'Catatan baru')
+        expect(response.body.transaction.TransactionItems.length).toBeGreaterThan(0)
+    })
+
     test('400 - type tidak valid', async () => {
         const response = await request(app)
             .put('/transactions/1')
@@ -270,6 +338,15 @@ describe('DELETE /transactions/:id', () => {
             .set('Authorization', `Bearer ${ownerToken}`)
 
         expect(response.status).toBe(404)
+    })
+
+    test('400 - URL rusak', async () => {
+        const response = await request(app)
+            .delete('/transactions/%E0%A4%A')
+            .set('Authorization', `Bearer ${ownerToken}`)
+
+        expect(response.status).toBe(400)
+        expect(response.body.message).toBe('Invalid input')
     })
 
     test('401 - tanpa token', async () => {

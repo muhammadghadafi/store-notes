@@ -154,6 +154,15 @@ class TransactionController {
             }
             const finalType = type || transaction.type
 
+            // Total transaksi yang punya barang selalu dihitung dari harga barangnya, tidak bisa diganti sendiri
+            if (total !== undefined && Number(total) !== transaction.total && items === undefined && finalType !== 'penjualan') {
+                const itemCount = await TransactionItem.count({ where: { transactionId: id } })
+
+                if (itemCount > 0) {
+                    throw { name: "BadRequest", message: 'Total is calculated from items, please send items' }
+                }
+            }
+
             let finalTotal = total
             let transactionItems = null
 
@@ -178,10 +187,10 @@ class TransactionController {
                 if (transactionItems) {
                     await TransactionItem.destroy({ where: { transactionId: id }, transaction: t })
 
-                    await TransactionItem.bulkCreate(
-                        transactionItems.map((item) => ({ ...item, transactionId: id })),
-                        { validate: true, transaction: t }
-                    )
+                    // Satu per satu (bukan bulkCreate) supaya error validasinya sama seperti saat membuat transaksi
+                    for (const item of transactionItems) {
+                        await TransactionItem.create({ ...item, transactionId: id }, { transaction: t })
+                    }
                 }
             })
 

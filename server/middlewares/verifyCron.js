@@ -5,12 +5,12 @@ const crypto = require('crypto')
 const verifyCron = (req, res, next) => {
     try {
         const { authorization } = req.headers
-        const cronSecret = process.env.CRON_SECRET || ''
-        const secret = authorization?.startsWith('Bearer ') ? authorization.split(' ')[1] : ''
+        const cronSecret = Buffer.from(process.env.CRON_SECRET || '')
+        const secret = Buffer.from(authorization?.startsWith('Bearer ') ? authorization.split(' ')[1] : '')
 
         const isValid = cronSecret.length > 0 &&
             secret.length === cronSecret.length &&
-            crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(cronSecret))
+            crypto.timingSafeEqual(secret, cronSecret)
 
         if (!isValid) {
             throw { name: 'Forbidden' }

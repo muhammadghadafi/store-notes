@@ -3,7 +3,7 @@ process.env.NODE_ENV = 'test'
 const request = require('supertest')
 const app = require('../app')
 const { sequelize, User } = require('../models')
-const { hash } = require('../helpers/bcrypt')
+const { hash, compare } = require('../helpers/bcrypt')
 const { signToken } = require('../helpers/jwt')
 
 let adminToken
@@ -153,6 +153,18 @@ describe('POST /users/add-user', () => {
 
         const user = await User.findOne({ where: { email: newUser.email } })
         expect(user.password).not.toBe(newUser.password)
+    })
+
+    test('201 - password berupa angka tetap bisa dipakai login', async () => {
+        const response = await request(app)
+            .post('/users/add-user')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ name: 'Paman', email: 'paman@demo.com', password: 12345678, phoneNumber: '6281200000004' })
+
+        expect(response.status).toBe(201)
+
+        const user = await User.findOne({ where: { email: 'paman@demo.com' } })
+        expect(compare('12345678', user.password)).toBe(true)
     })
 
     test('400 - email sudah dipakai', async () => {

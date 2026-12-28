@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronLeft, ChevronRight, Plus, RotateCcw } from "lucide-react";
 import api from "../helpers/api";
@@ -15,10 +15,16 @@ export default function Transactions() {
     const [totalPages, setTotalPages] = useState(1);
     const [totalTransactions, setTotalTransactions] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const lastRequest = useRef(0);
 
     async function fetchTransactions() {
+        // Nomor urut permintaan: filter diganti sebelum data datang -> jawaban yang lama diabaikan
+        const requestNumber = ++lastRequest.current;
+
         try {
             setLoading(true);
+            setError("");
 
             // Hanya kirim filter yang diisi
             const params = { page: filter.page };
@@ -28,13 +34,21 @@ export default function Transactions() {
 
             const { data } = await api.get("/transactions", { params });
 
+            if (requestNumber !== lastRequest.current) {
+                return;
+            }
+
             setTransactions(data.transactions);
             setTotalPages(data.totalPages || 1);
             setTotalTransactions(data.totalTransactions);
-        } catch (err) {
-            showNotification(err.response?.data?.message || "Gagal memuat transaksi");
+        } catch {
+            if (requestNumber === lastRequest.current) {
+                setError("Gagal memuat transaksi");
+            }
         } finally {
-            setLoading(false);
+            if (requestNumber === lastRequest.current) {
+                setLoading(false);
+            }
         }
     }
 
@@ -89,7 +103,7 @@ export default function Transactions() {
             <section className="mb-5 flex items-end justify-between gap-3">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight text-stone-900 md:text-3xl dark:text-stone-50">Transaksi</h1>
-                    <p className="text-sm text-stone-500 dark:text-stone-400">{totalTransactions} transaksi tercatat</p>
+                    <p className="text-sm text-stone-500 dark:text-stone-400">{error ? "Data belum termuat" : `${totalTransactions} transaksi tercatat`}</p>
                 </div>
                 <Link
                     to="/transactions/add"
@@ -130,6 +144,12 @@ export default function Transactions() {
 
             {loading ? (
                 <Loading />
+            ) : error ? (
+                <div className="card p-10 text-center">
+                    <p className="font-semibold text-stone-900 dark:text-stone-50">{error}</p>
+                    <p className="mb-5 mt-1 text-sm text-stone-500 dark:text-stone-400">Cek koneksi internet, lalu coba lagi.</p>
+                    <Button type="button" variant="secondary" buttonName="Coba lagi" icon={RotateCcw} onClick={fetchTransactions} />
+                </div>
             ) : transactions.length === 0 ? (
                 <div className="card p-10 text-center text-stone-500 dark:text-stone-400">
                     {isFiltered ? "Tidak ada transaksi yang cocok dengan filter." : "Belum ada transaksi."}
@@ -142,9 +162,9 @@ export default function Transactions() {
                 </div>
             )}
 
-            {/* Pagination */}
+            {/* Pagination (di HP nomor halaman ada di atas tombol) */}
             {totalPages > 1 && (
-                <nav className="mt-6 flex items-center justify-between gap-3" aria-label="Halaman">
+                <nav className="mt-6 flex flex-wrap items-center justify-between gap-3" aria-label="Halaman">
                     <Button
                         type="button"
                         variant="secondary"
@@ -152,8 +172,9 @@ export default function Transactions() {
                         icon={ChevronLeft}
                         disabled={filter.page <= 1 || loading}
                         onClick={() => handlePage(filter.page - 1)}
+                        className="max-sm:flex-1 max-sm:px-3 max-sm:text-sm"
                     />
-                    <span className="text-sm font-medium text-stone-600 dark:text-stone-300">
+                    <span className="text-center text-sm font-medium text-stone-600 max-sm:order-first max-sm:w-full dark:text-stone-300">
                         {filter.page} / {totalPages}
                     </span>
                     <Button
@@ -163,6 +184,7 @@ export default function Transactions() {
                         icon={ChevronRight}
                         disabled={filter.page >= totalPages || loading}
                         onClick={() => handlePage(filter.page + 1)}
+                        className="max-sm:flex-1 max-sm:px-3 max-sm:text-sm"
                     />
                 </nav>
             )}

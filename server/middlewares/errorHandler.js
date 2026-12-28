@@ -20,7 +20,10 @@ const errorHandler = (err, req, res, next) => {
 
     if (
         err.name === 'SequelizeDatabaseError' ||
-        err.name === 'SequelizeForeignKeyConstraintError'
+        err.name === 'SequelizeForeignKeyConstraintError' ||
+        // URL rusak (misalnya /transactions/%E0) atau format body tidak dikenal
+        err.name === 'URIError' ||
+        err.name === 'UnsupportedMediaTypeError'
     ) {
         status = 400
         response = {
@@ -33,6 +36,14 @@ const errorHandler = (err, req, res, next) => {
         status = 400
         response = {
             message: 'Invalid JSON format'
+        }
+    }
+
+    // Batas ukuran body bawaan Express: 100 KB
+    if (err.name === 'PayloadTooLargeError') {
+        status = 413
+        response = {
+            message: 'Request body is too large'
         }
     }
 
@@ -83,8 +94,9 @@ const errorHandler = (err, req, res, next) => {
         }
     }
 
+    // Hanya stack yang dicatat, karena error axios membawa alamat API yang bisa berisi token
     if (status === 500) {
-        console.log(err)
+        console.log(err.stack || err)
     }
 
     res.status(status).json(response)

@@ -6,16 +6,18 @@ const { getToday } = require('../helpers/date')
 const { handleMessage } = require('../services/botService')
 const telegramService = require('../services/telegramService')
 
+const errorReply = 'Maaf, bot lagi gangguan. Coba kirim lagi sebentar ya 🙏'
+
 class WebhookController {
     // Chat masuk dari Telegram. Selalu balas 200 supaya Telegram tidak mengirim ulang
     static async receiveTelegram(req, res, next) {
         try {
             // Pastikan request benar-benar dari Telegram (secret_token yang didaftarkan saat setWebhook)
-            const secret = req.headers['x-telegram-bot-api-secret-token'] || ''
-            const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET || ''
+            const secret = Buffer.from(req.headers['x-telegram-bot-api-secret-token'] || '')
+            const webhookSecret = Buffer.from(process.env.TELEGRAM_WEBHOOK_SECRET || '')
             const isValid = webhookSecret.length > 0 &&
                 secret.length === webhookSecret.length &&
-                crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(webhookSecret))
+                crypto.timingSafeEqual(secret, webhookSecret)
 
             if (!isValid) {
                 throw { name: 'Forbidden' }
@@ -47,7 +49,12 @@ class WebhookController {
 
                 let contactUser = await User.findOne({ where: { phoneNumber } })
 
-                // Versi demo: pengunjung otomatis dibuatkan akun Owner demo
+                // Versi demo: pengunjung yang pernah terhubung dikenali dari ID Telegram (nomor aslinya tidak disimpan)
+                if (!contactUser && isDemoMode()) {
+                    contactUser = await User.findOne({ where: { telegramId } })
+                }
+
+                // Versi demo: pengunjung baru otomatis dibuatkan akun Owner demo
                 // Nomor HP asli tidak disimpan (diganti nomor palsu dari ID Telegram), supaya tidak terlihat di Log Chat
                 if (!contactUser && isDemoMode()) {
                     contactUser = await User.create({
@@ -65,6 +72,8 @@ class WebhookController {
                     return res.status(200).json({ message: 'Message ignored' })
                 }
 
+                // Satu Telegram hanya untuk satu akun, jadi lepas dulu dari akun lama (misalnya ganti nomor HP)
+                await User.update({ telegramId: null }, { where: { telegramId, id: { [Op.ne]: contactUser.id } } })
                 await contactUser.update({ telegramId })
                 await telegramService.sendMessage(chatId, `✅ Akun terhubung, halo ${contactUser.name}!\n\nSekarang kirim catatan lewat chat atau voice note di sini. Ketik *bantuan* untuk cara pakai.`)
 
@@ -102,12 +111,18 @@ class WebhookController {
                 reply: 'Maaf, bot baru bisa membaca pesan teks dan voice note 🙏'
             }
 
-            if (message.text) {
-                result = await handleMessage(user, text)
-            }
+            // Gagal diproses (misalnya database menolak) → tetap dibalas dan dicatat di log
+            try {
+                if (message.text) {
+                    result = await handleMessage(user, text)
+                }
 
-            if (isVoiceNote) {
-                result = await handleMessage(user, text, message.voice.file_id)
+                if (isVoiceNote) {
+                    result = await handleMessage(user, text, message.voice.file_id)
+                }
+            } catch (err) {
+                console.log(err.stack || err)
+                result = { status: 'failed', reply: errorReply }
             }
 
             const messageLog = await MessageLog.create({
@@ -137,7 +152,22 @@ class WebhookController {
 
             res.status(200).json({ message: 'Message processed' })
         } catch (err) {
-            next(err)
+            // Bukan dari Telegram → ditolak
+            if (err.name === 'Forbidden') {
+                return next(err)
+            }
+
+            // Error lain (misalnya database putus): beri tahu pengirim dan tetap balas 200,
+            // supaya Telegram tidak mengirim ulang chat yang sama terus-menerus
+            console.log(err.stack || err)
+
+            try {
+                await telegramService.sendMessage(req.body.message.chat.id, errorReply)
+            } catch (err) {
+                console.log('Gagal kirim pesan Telegram:', err.response?.data?.description || err.message)
+            }
+
+            res.status(200).json({ message: 'Message failed' })
         }
     }
 }

@@ -52,6 +52,14 @@ describe('POST /cron - keamanan', () => {
         expect(response.status).toBe(403)
     })
 
+    test('403 - secret berisi huruf non-ASCII dengan panjang yang sama', async () => {
+        const response = await request(app)
+            .post('/cron/reminder')
+            .set('Authorization', `Bearer ${'é'.repeat(process.env.CRON_SECRET.length)}`)
+
+        expect(response.status).toBe(403)
+    })
+
     test('403 - CRON_SECRET server kosong → semua ditolak', async () => {
         process.env.CRON_SECRET = ''
 

@@ -35,7 +35,7 @@ const getSummary = async (startDate, endDate) => {
     return summary
 }
 
-// Rekap per hari dalam satu bulan (untuk grafik dan export)
+// Rekap per hari dari startDate sampai endDate (untuk grafik, export, dan laporan mingguan)
 const getDailyReport = async (startDate, endDate) => {
     const rows = await Transaction.findAll({
         attributes: ['date', 'type', [fn('SUM', col('total')), 'total']],
@@ -47,10 +47,12 @@ const getDailyReport = async (startDate, endDate) => {
     })
 
     const days = []
-    const lastDay = Number(endDate.slice(8, 10))
+    const currentDate = new Date(`${startDate}T00:00:00Z`)
+    const lastDate = new Date(`${endDate}T00:00:00Z`)
 
-    for (let day = 1; day <= lastDay; day++) {
-        const date = `${startDate.slice(0, 8)}${String(day).padStart(2, '0')}`
+    // Maju satu hari setiap putaran, jadi aman kalau rentangnya melewati pergantian bulan
+    while (currentDate <= lastDate) {
+        const date = currentDate.toISOString().slice(0, 10)
         const dayRows = rows.filter((row) => row.date === date)
 
         const report = { date, penjualan: 0, modal: 0, operasional: 0 }
@@ -61,6 +63,7 @@ const getDailyReport = async (startDate, endDate) => {
 
         report.untung = report.penjualan - report.modal - report.operasional
         days.push(report)
+        currentDate.setUTCDate(currentDate.getUTCDate() + 1)
     }
 
     return days

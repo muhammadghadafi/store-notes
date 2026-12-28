@@ -67,7 +67,7 @@ Profit (estimate) = sales − stock purchases − operating costs. Sales are rec
 | Jobs | node-cron locally, cron-job.org hitting `/cron/*` endpoints in production |
 | Export | exceljs, pdfkit |
 | Client | React 19, Vite, React Router, Tailwind CSS v4, Recharts, lucide-react, vite-plugin-pwa |
-| Testing | Jest, Supertest (110 tests, Telegram and Gemini mocked) |
+| Testing | Jest, Supertest (131 tests, Telegram and Gemini mocked) |
 
 ## Project structure
 

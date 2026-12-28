@@ -65,8 +65,9 @@ class ReportController {
 
             const file = await createPdf(month, summary, days)
 
+            // Nama file .pdf sengaja tidak dikirim di header (Content-Disposition), karena aplikasi IDM
+            // membajak jawabannya dan download di web jadi gagal. Nama file diatur di client
             res.setHeader('Content-Type', 'application/pdf')
-            res.setHeader('Content-Disposition', `attachment; filename="laporan-${month}.pdf"`)
             res.status(200).send(file)
         } catch (err) {
             next(err)

@@ -18,8 +18,16 @@ const getMonthRange = (month) => {
     }
 }
 
+// Format harus YYYY-MM-DD dan tanggalnya benar-benar ada di kalender (2026-02-31 ditolak)
 const isValidDate = (date) => {
-    return /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(new Date(date).getTime())
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return false
+    }
+
+    // JavaScript menggeser 2026-02-31 jadi 2026-03-03, jadi hasilnya dibandingkan lagi dengan aslinya
+    const result = new Date(`${date}T00:00:00Z`)
+
+    return !isNaN(result.getTime()) && result.toISOString().slice(0, 10) === date
 }
 
 module.exports = { getToday, getMonthRange, isValidDate }

@@ -7,7 +7,7 @@ export function showNotification(text, type = "error") {
         close: true,
         gravity: "bottom",
         position: "center",
-        stopOnFocus: true,
+        stopOnFocus: false,
         style: {
             background: type === "success" ? "#1f8a4c" : "#b42318",
             borderRadius: "14px",

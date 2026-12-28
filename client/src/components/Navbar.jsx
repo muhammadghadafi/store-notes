@@ -35,7 +35,7 @@ export default function Navbar() {
     }
 
     const topLinkClass = ({ isActive }) =>
-        `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${isActive
+        `flex items-center gap-2 whitespace-nowrap rounded-xl px-2 py-2 text-sm font-semibold transition lg:px-3.5 ${isActive
             ? "bg-daun-50 text-daun-700 dark:bg-daun-950 dark:text-daun-300"
             : "text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"}`;
 
@@ -49,7 +49,7 @@ export default function Navbar() {
             {/* Header atas (HP + desktop) */}
             <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-krem/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
                 <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-                    <Link to="/dashboard" className="flex items-center gap-2.5">
+                    <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
                         <span className="grid size-9 place-items-center rounded-xl bg-daun-600 text-white shadow-sm">
                             <Store className="size-5" aria-hidden="true" />
                         </span>
@@ -58,11 +58,11 @@ export default function Navbar() {
                         </span>
                     </Link>
 
-                    {/* Menu desktop */}
-                    <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Menu utama">
+                    {/* Menu desktop (ikon hanya di layar lebar, supaya 5 menu Admin muat satu baris di tablet) */}
+                    <nav className="ml-3 hidden items-center gap-1 md:flex lg:ml-6" aria-label="Menu utama">
                         {[...mainLinks, ...(isAdmin ? adminLinks : [])].map((link) => (
                             <NavLink key={link.to} to={link.to} className={topLinkClass}>
-                                <link.icon className="size-4" aria-hidden="true" />
+                                <link.icon className="hidden size-4 xl:block" aria-hidden="true" />
                                 {link.label}
                             </NavLink>
                         ))}
@@ -81,7 +81,7 @@ export default function Navbar() {
                             </NavLink>
                         ))}
 
-                        <span className="mr-2 hidden text-sm font-medium text-stone-500 lg:inline dark:text-stone-400">
+                        <span className="mr-2 hidden max-w-52 truncate text-sm font-medium text-stone-500 lg:block dark:text-stone-400">
                             Halo, <span className="font-semibold text-stone-800 dark:text-stone-100">{user?.name || "-"}</span>
                         </span>
 

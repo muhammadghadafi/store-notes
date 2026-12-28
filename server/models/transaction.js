@@ -55,6 +55,10 @@ module.exports = (sequelize, DataTypes) => {
         min: {
           args: [1],
           msg: 'Total must be greater than 0'
+        },
+        max: {
+          args: [2147483647],
+          msg: 'Total is too large (maximum 2147483647)'
         }
       }
     },

@@ -55,7 +55,7 @@ export default function DailyChart({ days }) {
 
             <div className="h-64 w-full" role="img" aria-label="Grafik penjualan dan pengeluaran per hari bulan ini">
                 <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
+                    <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                         <XAxis
                             dataKey="day"
@@ -70,7 +70,7 @@ export default function DailyChart({ days }) {
                             axisLine={false}
                             tick={{ fill: "var(--chart-text)", fontSize: 12 }}
                             tickFormatter={formatShort}
-                            width={48}
+                            width={52}
                         />
                         <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--chart-text)", strokeWidth: 1, strokeDasharray: "3 3" }} />
                         <Line

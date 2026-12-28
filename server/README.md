@@ -175,6 +175,7 @@ Telegram dan Gemini di-mock, jadi test tidak mengirim pesan atau memanggil AI su
 | `jualan hari ini 850rb` | Catat penjualan Rp850.000 |
 | `beli beras 2 karung 600rb, minyak 1 dus 180rb` | Catat modal Rp780.000 dengan 2 barang |
 | `kemarin bayar listrik 200rb` | Catat operasional dengan tanggal kemarin |
+| `jualan 850rb terus beli beras 600rb` | Tidak dicatat, diminta kirim satu-satu (uang masuk dan keluar tidak dijumlahkan) |
 | `laporan` / `untung bulan ini berapa` | Ringkasan hari ini dan bulan ini |
 | `batal` | Hapus catatan bot terakhir (maksimal 10 menit) |
 | `halo` | Cara pakai |
@@ -397,7 +398,7 @@ Response 201:
 }
 ```
 
-Error: 400 (validasi, `Items must be a non-empty list`, `Penjualan does not use items`, `Date format must be YYYY-MM-DD`), 401.
+Error: 400 (validasi, `Items must be a non-empty list`, `Penjualan does not use items`, `Date format must be YYYY-MM-DD`, `Total is too large (maximum 2147483647)`), 401, 413 (body lebih dari 100 KB).
 
 Transaksi dan barangnya disimpan dalam satu database transaction: kalau satu barang gagal, tidak ada yang tersimpan.
 
@@ -405,7 +406,7 @@ Transaksi dan barangnya disimpan dalam satu database transaction: kalau satu bar
 
 ### PUT /transactions/:id
 
-Body sama seperti POST, semua field opsional. Kalau `items` dikirim, daftar barang lama diganti seluruhnya dan `total` dihitung ulang. Kalau `type` diubah menjadi `penjualan`, barang dihapus.
+Body sama seperti POST, semua field opsional. Kalau `items` dikirim, daftar barang lama diganti seluruhnya dan `total` dihitung ulang. Kalau `type` diubah menjadi `penjualan`, barang dihapus. Kalau transaksinya punya barang, `total` tidak bisa diganti dengan nilai lain tanpa mengirim `items` (400 `Total is calculated from items, please send items`).
 
 Response 200:
 
@@ -481,7 +482,7 @@ Error: 400 `Month format must be YYYY-MM`, 401.
 
 Query: `month` (`YYYY-MM`, default bulan ini), `format` (`excel` atau `pdf`, default `excel`).
 
-Response 200: file unduhan `laporan-2026-12.xlsx` atau `laporan-2026-12.pdf`.
+Response 200: file Excel (`laporan-2026-12.xlsx`) atau PDF. Nama file PDF tidak dikirim di header `Content-Disposition` karena aplikasi Internet Download Manager membajak response yang memuat nama file `.pdf`; namanya diatur di client.
 
 Error: 400 `Month format must be YYYY-MM`, `Format must be excel or pdf`; 401.
 
@@ -519,7 +520,7 @@ Error: 401, 403.
 
 ### POST /webhooks/telegram
 
-Menerima chat dari Telegram. Request wajib membawa header `X-Telegram-Bot-Api-Secret-Token` yang sama dengan `TELEGRAM_WEBHOOK_SECRET`; tanpa itu 403. Hanya chat pribadi yang diproses. Akun yang belum terhubung diminta membagikan nomor HP (kontak harus milik pengirim sendiri). Request yang lolos selalu dibalas 200.
+Menerima chat dari Telegram. Request wajib membawa header `X-Telegram-Bot-Api-Secret-Token` yang sama dengan `TELEGRAM_WEBHOOK_SECRET`; tanpa itu 403. Hanya chat pribadi yang diproses. Akun yang belum terhubung diminta membagikan nomor HP (kontak harus milik pengirim sendiri). Request yang lolos selalu dibalas 200, termasuk saat ada error (pengirim dibalas "bot lagi gangguan"), supaya Telegram tidak mengirim ulang chat yang sama terus-menerus.
 
 ### POST /cron/reminder, /cron/weekly-report, /cron/monthly-report
 

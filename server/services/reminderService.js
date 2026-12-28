@@ -67,9 +67,7 @@ Operasional: ${formatRupiah(summary.totalOperasional)}
 
     // Hari dengan penjualan paling besar
     const days = await getDailyReport(startDate, endDate)
-    const bestDay = days
-        .filter((day) => day.date >= startDate && day.date <= endDate)
-        .reduce((best, day) => (day.penjualan > (best?.penjualan || 0) ? day : best), null)
+    const bestDay = days.reduce((best, day) => (day.penjualan > (best?.penjualan || 0) ? day : best), null)
 
     if (bestDay) {
         text += `\n\n🏆 Jualan paling ramai: ${formatDay(bestDay.date)} (${formatRupiah(bestDay.penjualan)})`

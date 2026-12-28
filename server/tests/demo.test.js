@@ -148,6 +148,15 @@ describe('POST /webhooks/telegram - demo', () => {
         expect(telegramService.sendMessage).toHaveBeenCalledWith(visitorTelegramId, expect.stringContaining('Akun terhubung'))
     })
 
+    test('pengunjung bagikan nomor lagi → tetap akun yang sama, tidak error', async () => {
+        const response = await postTelegram({ contact: { phone_number: '+6285711112222', user_id: visitorTelegramId } })
+
+        expect(response.status).toBe(200)
+        expect(response.body.message).toBe('Account connected')
+        expect(await User.count({ where: { telegramId: String(visitorTelegramId) } })).toBe(1)
+        expect(telegramService.sendMessage).toHaveBeenCalledWith(visitorTelegramId, expect.stringContaining('Akun terhubung'))
+    })
+
     test('pengunjung bisa mencatat setelah terhubung', async () => {
         parseMessage.mockResolvedValue({ intent: 'catat', type: 'penjualan', total: 777000, note: 'Jualan hari ini' })
 

@@ -14,6 +14,9 @@ const typeLabels = {
 
 const cancelLimit = 10 * 60 * 1000
 
+// Angka terbesar yang bisa disimpan di kolom total dan price (INTEGER)
+const maxTotal = 2147483647
+
 const helpText = `Cara pakai bot catatan kedai:
 • Jualan: _jualan hari ini 850rb_
 • Belanja modal: _beli beras 2 karung 600rb, minyak 1 dus 180rb_
@@ -64,7 +67,8 @@ const handleMessage = async (user, message, mediaId) => {
             result = await parseMessage(message, today)
         }
     } catch (err) {
-        console.log(err)
+        // Hanya stack yang dicatat, karena error dari Telegram membawa alamat API yang berisi token bot
+        console.log(err.stack || err)
         return {
             status: 'failed',
             reply: 'Maaf, bot lagi gangguan. Coba kirim lagi sebentar ya 🙏'
@@ -140,25 +144,35 @@ Operasional: ${formatRupiah(monthly.totalOperasional)}
         const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
 
         try {
+            // Ambil 300 catatan terbaru, lalu dibalik supaya urut dari yang paling lama
             const transactions = await Transaction.findAll({
                 where: { date: { [Op.gte]: startDate } },
                 include: [
                     { model: TransactionItem, attributes: ['name', 'quantity', 'unit', 'price'] },
                     { model: User, attributes: ['name'] }
                 ],
-                order: [['date', 'ASC'], ['id', 'ASC']],
+                order: [['date', 'DESC'], ['id', 'DESC']],
                 limit: 300
             })
+            transactions.reverse()
 
             const answer = await answerQuestion(result.transcript || message, formatTransactions(transactions), today, user.name)
 
             return { status: 'success', reply: `${heard}${answer}` }
         } catch (err) {
-            console.log(err)
+            console.log(err.stack || err)
             return {
                 status: 'failed',
                 reply: `${heard}Maaf, bot lagi gangguan. Coba tanya lagi sebentar ya 🙏`
             }
+        }
+    }
+
+    // Satu catatan hanya untuk satu jenis. Kalau uang masuk dan keluar dijumlahkan, untungnya jadi salah
+    if (result.intent === 'campur') {
+        return {
+            status: 'failed',
+            reply: `${heard}Maaf, ada uang masuk dan uang keluar di satu chat, jadi belum dicatat 🙏 Kirim satu-satu ya, contoh:\n• _jualan hari ini 850rb_\n• _beli beras 2 karung 600rb_`
         }
     }
 
@@ -203,6 +217,13 @@ Operasional: ${formatRupiah(monthly.totalOperasional)}
 
     if (!(total > 0)) {
         return failedReply
+    }
+
+    if (total > maxTotal) {
+        return {
+            status: 'failed',
+            reply: `${heard}Maaf, angkanya terlalu besar untuk dicatat 🙏 Coba cek lagi jumlahnya ya.`
+        }
     }
 
     const date = isValidDate(result.date) && result.date <= today ? result.date : today

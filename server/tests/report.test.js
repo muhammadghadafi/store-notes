@@ -1,6 +1,7 @@
 process.env.NODE_ENV = 'test'
 
 const request = require('supertest')
+const ExcelJS = require('exceljs')
 const app = require('../app')
 const { sequelize } = require('../models')
 const { hash } = require('../helpers/bcrypt')
@@ -140,6 +141,28 @@ describe('GET /reports/export', () => {
         expect(response.headers['content-disposition']).toContain('laporan-2026-12.xlsx')
     })
 
+    test('200 - isi file Excel sama dengan data', async () => {
+        const response = await request(app)
+            .get('/reports/export?month=2026-12&format=excel')
+            .set('Authorization', `Bearer ${ownerToken}`)
+            .responseType('blob')
+
+        const workbook = new ExcelJS.Workbook()
+        await workbook.xlsx.load(response.body)
+        const sheet = workbook.getWorksheet('Laporan 2026-12')
+
+        const penjualan = sumByType('penjualan')
+        const modal = sumByType('modal')
+        const operasional = sumByType('operasional')
+
+        // Baris 1 judul, baris 2-32 tanggal 1-31, baris 33 kosong, baris 34 TOTAL
+        expect(sheet.getRow(1).values.slice(1)).toEqual(['Tanggal', 'Penjualan', 'Modal', 'Operasional', 'Untung'])
+        expect(sheet.getCell('A2').value).toBe('2026-12-01')
+        expect(sheet.getCell('A32').value).toBe('2026-12-31')
+        expect(sheet.getRow(34).values.slice(1)).toEqual(['TOTAL', penjualan, modal, operasional, penjualan - modal - operasional])
+        expect(sheet.getCell('B34').numFmt).toBe('"Rp"#,##0')
+    })
+
     test('200 - download PDF', async () => {
         const response = await request(app)
             .get('/reports/export?month=2026-12&format=pdf')
@@ -147,6 +170,9 @@ describe('GET /reports/export', () => {
 
         expect(response.status).toBe(200)
         expect(response.headers['content-type']).toContain('application/pdf')
+        expect(response.body.subarray(0, 4).toString()).toBe('%PDF')
+        // Nama file .pdf di header membuat IDM membajak download dari web
+        expect(response.headers).not.toHaveProperty('content-disposition')
     })
 
     test('400 - format tidak didukung', async () => {

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { FileSpreadsheet, FileText, ShoppingBasket, TrendingUp, Wallet, Zap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { FileSpreadsheet, FileText, RotateCcw, ShoppingBasket, TrendingUp, Wallet, Zap } from "lucide-react";
 import api from "../helpers/api";
 import { showNotification } from "../helpers/notification";
 import { formatRupiah } from "../helpers/rupiah";
@@ -13,19 +13,33 @@ export default function Reports() {
     const [month, setMonth] = useState(getThisMonth());
     const [days, setDays] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [exportLoading, setExportLoading] = useState("");
+    const lastRequest = useRef(0);
 
     async function fetchDaily() {
+        // Nomor urut permintaan: bulan diganti sebelum data datang -> jawaban yang lama diabaikan
+        const requestNumber = ++lastRequest.current;
+
         try {
             setLoading(true);
+            setError("");
             const { data } = await api.get("/reports/daily", { params: { month } });
+
+            if (requestNumber !== lastRequest.current) {
+                return;
+            }
 
             // Hari yang belum lewat tidak ditampilkan
             setDays(data.days.filter((day) => day.date <= getToday()));
-        } catch (err) {
-            showNotification(err.response?.data?.message || "Gagal memuat laporan");
+        } catch {
+            if (requestNumber === lastRequest.current) {
+                setError("Gagal memuat laporan");
+            }
         } finally {
-            setLoading(false);
+            if (requestNumber === lastRequest.current) {
+                setLoading(false);
+            }
         }
     }
 
@@ -83,11 +97,19 @@ export default function Reports() {
                 </div>
             </section>
 
-            {loading ? (
+            {!month ? (
+                <div className="card p-10 text-center text-stone-500 dark:text-stone-400">Pilih bulan dulu untuk melihat laporan.</div>
+            ) : loading ? (
                 <Loading />
+            ) : error ? (
+                <div className="card p-10 text-center">
+                    <p className="font-semibold text-stone-900 dark:text-stone-50">{error}</p>
+                    <p className="mb-5 mt-1 text-sm text-stone-500 dark:text-stone-400">Cek koneksi internet, lalu coba lagi.</p>
+                    <Button type="button" variant="secondary" buttonName="Coba lagi" icon={RotateCcw} onClick={fetchDaily} />
+                </div>
             ) : (
                 <>
-                    <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <section className="mb-5 grid gap-3 sm:grid-cols-2">
                         <SummaryCard title="Penjualan" value={total.penjualan} icon={TrendingUp} tone="daun" />
                         <SummaryCard title="Modal belanja" value={total.modal} icon={ShoppingBasket} tone="kunyit" />
                         <SummaryCard title="Operasional" value={total.operasional} icon={Zap} tone="tanah" />

@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ShoppingBasket, TrendingUp, Wallet, Zap } from "lucide-react";
+import { ArrowRight, RotateCcw, ShoppingBasket, TrendingUp, Wallet, Zap } from "lucide-react";
 import api from "../helpers/api";
-import { showNotification } from "../helpers/notification";
 import { formatRupiah } from "../helpers/rupiah";
 import { formatDate, getThisMonth, getToday } from "../helpers/date";
 import SummaryCard from "../components/SummaryCard";
 import DailyChart from "../components/DailyChart";
 import TransactionCard from "../components/TransactionCard";
 import Loading from "../components/Loading";
+import Button from "../components/Button";
 
 export default function Dashboard() {
     const [summary, setSummary] = useState(null);
     const [days, setDays] = useState([]);
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     const user = JSON.parse(localStorage.getItem("user") || "null");
     const today = getToday();
@@ -22,6 +23,7 @@ export default function Dashboard() {
     async function fetchDashboard() {
         try {
             setLoading(true);
+            setError("");
             const [summaryResponse, dailyResponse, transactionResponse] = await Promise.all([
                 api.get("/reports/summary"),
                 api.get("/reports/daily", { params: { month: getThisMonth() } }),
@@ -32,8 +34,8 @@ export default function Dashboard() {
             // Hari yang belum lewat tidak ditampilkan di grafik
             setDays(dailyResponse.data.days.filter((day) => day.date <= today));
             setTransactions(transactionResponse.data.transactions.slice(0, 5));
-        } catch (err) {
-            showNotification(err.response?.data?.message || "Gagal memuat data");
+        } catch {
+            setError("Gagal memuat data");
         } finally {
             setLoading(false);
         }
@@ -45,6 +47,17 @@ export default function Dashboard() {
 
     if (loading) {
         return <Loading />;
+    }
+
+    // Gagal memuat (misalnya HP sedang tidak ada internet)
+    if (error) {
+        return (
+            <div className="card p-10 text-center">
+                <p className="font-semibold text-stone-900 dark:text-stone-50">{error}</p>
+                <p className="mb-5 mt-1 text-sm text-stone-500 dark:text-stone-400">Cek koneksi internet, lalu coba lagi.</p>
+                <Button type="button" variant="secondary" buttonName="Coba lagi" icon={RotateCcw} onClick={fetchDashboard} />
+            </div>
+        );
     }
 
     const isProfit = summary.untung >= 0;
@@ -66,7 +79,7 @@ export default function Dashboard() {
                 <p className="mt-2 text-sm text-white/80">Penjualan dikurangi modal dan operasional</p>
             </section>
 
-            <section className="mb-6 grid gap-3 sm:grid-cols-3">
+            <section className="mb-6 grid gap-3 lg:grid-cols-3">
                 <SummaryCard title="Penjualan" value={summary.totalPenjualan} icon={TrendingUp} tone="daun" />
                 <SummaryCard title="Modal belanja" value={summary.totalModal} icon={ShoppingBasket} tone="kunyit" />
                 <SummaryCard title="Operasional" value={summary.totalOperasional} icon={Zap} tone="tanah" />

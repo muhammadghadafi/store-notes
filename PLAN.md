@@ -24,7 +24,7 @@ Database: `catatan_kedai_db`, `catatan_kedai_db_test`
 1. Ibu chat atau kirim voice note ke bot Telegram `@catatankedai_bot`.
 2. Telegram mengirim pesan ke webhook server; server cek header secret token.
 3. Akun belum terhubung → bot minta tekan "Bagikan nomor HP", dicocokkan dengan `phoneNumber` lalu disimpan di `telegramId`.
-4. Voice note diunduh dari Telegram lalu didengarkan Gemini (balasan diawali 🎤 isi ucapan). Gemini menentukan maksud: `catat` / `laporan` / `laporan_pdf` / `batal` / `tanya` / `bantuan`.
+4. Voice note diunduh dari Telegram lalu didengarkan Gemini (balasan diawali 🎤 isi ucapan). Gemini menentukan maksud: `catat` / `campur` (uang masuk dan keluar di satu chat, diminta kirim terpisah) / `laporan` / `laporan_pdf` / `batal` / `tanya` / `bantuan`.
 5. Data disimpan, bot membalas konfirmasi atau ringkasan.
 6. "batal" → hapus transaksi bot terakhir milik pengirim (maksimal 10 menit).
 7. Pengingat jam 20.00 kalau hari itu belum ada penjualan, laporan mingguan dan bulanan otomatis.
@@ -193,3 +193,21 @@ Kode sama, deploy kedua: database `demodb` (project Neon yang sama), bot demo ba
 - [ ] Vercel client demo `store-notes-demo.vercel.app` (`VITE_DEMO_MODE`, `VITE_DEMO_BOT_URL`) sudah deploy; tinggal `CLIENT_URL` di server demo + Branch Tracking client demo
 - [x] cron-job.org: reset demo setiap hari 03.00
 - [x] Link demo di README
+
+## Siap public (portofolio)
+
+- [x] Cek riwayat git: tidak ada .env, token, password, atau nomor HP asli
+- [x] Rapikan teks usang & catatan pribadi di dokumentasi
+- [x] GitHub Actions: test server (PostgreSQL) + lint & build client, badge di README (hijau)
+- [x] LICENSE (MIT)
+- [ ] Screenshot dari versi demo di `docs/screenshots/` + pasang di README
+- [ ] Ubah repo jadi public (user)
+
+## Perbaikan bug (28 Des 2026)
+
+- [x] Bot: chat campuran tidak lagi dijumlahkan jadi penjualan, laporan mingguan benar saat ganti bulan, pertanyaan membaca 300 catatan terbaru, webhook selalu dibalas 200, bagikan nomor dua kali / pindah akun, token bot tidak tercetak di log
+- [x] API: tanggal yang tidak ada di kalender, angka melebihi batas database, dan request rusak dibalas 400/413 (bukan 500)
+- [x] Client: tampilan gagal + tombol "Coba lagi" (dulu layar putih saat offline), filter dan bulan yang diganti cepat, download PDF saat IDM aktif, "Rp" menimpa angka, angka kartu terpotong, label grafik terpotong, tombol halaman di HP, menu atas di tablet, notifikasi yang menghalangi tombol kirim
+- [x] Test server 131 lulus, alur web dicek di Chrome (HP + laptop), kalimat bot dicek dengan Gemini asli
+- [ ] Demo client `store-notes-demo.vercel.app` masih 404 (`DEPLOYMENT_NOT_FOUND`): cek deployment production dan Branch Tracking di Vercel; `CLIENT_URL` di server demo juga belum diisi (user)
+- [x] `npm audit` server: 0 high. `unzipper` dan `uuid` di dalam `exceljs` dipaksa ke versi aman lewat `overrides` di `server/package.json` (boleh dihapus kalau `exceljs` sudah merilis versi baru yang aman). Export Excel dites ulang: isi file sama seperti sebelumnya, terbuka di Microsoft Excel, jalan di Node 24. Sisa moderate dari `uuid` di `sequelize`: fungsi yang bermasalah (v3/v5/v6) tidak dipakai Sequelize

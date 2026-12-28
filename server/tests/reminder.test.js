@@ -114,6 +114,31 @@ describe('laporan otomatis', () => {
         expect(text).toContain('Jualan paling ramai: Kamis, 10 Des')
     })
 
+    test('mingguan yang melewati pergantian bulan → hari paling ramai tetap benar', async () => {
+        await Transaction.bulkCreate([
+            { date: '2026-12-30', type: 'penjualan', total: 1200000, source: 'web', userId: 2 },
+            { date: '2027-01-02', type: 'penjualan', total: 800000, source: 'web', userId: 2 }
+        ])
+
+        await sendWeeklyReport('2027-01-03')
+
+        const text = telegramService.sendMessage.mock.calls[0][1]
+        expect(text).toContain('Penjualan: Rp2.000.000')
+        expect(text).toContain('Jualan paling ramai: Rabu, 30 Des (Rp1.200.000)')
+
+        await Transaction.destroy({ where: { date: ['2026-12-30', '2027-01-02'] } })
+    })
+
+    test('mingguan rugi → tanda minus di depan Rp', async () => {
+        await Transaction.create({ date: '2026-10-07', type: 'modal', total: 50000, source: 'web', userId: 2 })
+
+        await sendWeeklyReport('2026-10-11')
+
+        expect(telegramService.sendMessage.mock.calls[0][1]).toContain('Rugi: -Rp50.000')
+
+        await Transaction.destroy({ where: { date: '2026-10-07' } })
+    })
+
     test('bulanan: rekap bulan lalu', async () => {
         const sentCount = await sendMonthlyReport('2026-12-01')
 
