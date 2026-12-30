@@ -190,7 +190,7 @@ Kode sama, deploy kedua: database `demodb` (project Neon yang sama), bot demo ba
 - [x] Vercel server demo `store-notes-demo-api.vercel.app` (env + `DEMO_MODE=true`), Branch Tracking `development`
 - [x] Webhook bot demo (timpa token di perintah, jangan pakai token bot ibu)
 - [x] Isi data awal: panggil `/cron/reset-demo`
-- [ ] Vercel client demo `store-notes-demo.vercel.app` (`VITE_DEMO_MODE`, `VITE_DEMO_BOT_URL`) sudah deploy; tinggal `CLIENT_URL` di server demo + Branch Tracking client demo
+- [x] Vercel client demo `store-notes-demo.vercel.app` (project `store-notes-2ov7`, `VITE_DEMO_MODE`, `VITE_DEMO_BOT_URL`), Branch Tracking `development`; `CLIENT_URL` di server demo
 - [x] cron-job.org: reset demo setiap hari 03.00
 - [x] Link demo di README
 
@@ -209,6 +209,6 @@ Kode sama, deploy kedua: database `demodb` (project Neon yang sama), bot demo ba
 - [x] API: tanggal yang tidak ada di kalender, angka melebihi batas database, dan request rusak dibalas 400/413 (bukan 500)
 - [x] Client: tampilan gagal + tombol "Coba lagi" (dulu layar putih saat offline), filter dan bulan yang diganti cepat, download PDF saat IDM aktif, "Rp" menimpa angka, angka kartu terpotong, label grafik terpotong, tombol halaman di HP, menu atas di tablet, notifikasi yang menghalangi tombol kirim
 - [x] Test server 131 lulus, alur web dicek di Chrome (HP + laptop), kalimat bot dicek dengan Gemini asli
-- [ ] Web demo ada di `store-notes-2ov7.vercel.app` (masih kode lama), sedangkan alamat di README `store-notes-demo.vercel.app` belum terpasang (404). Di Vercel: pasang domainnya ke project itu, set Branch Tracking production ke `development`, lalu isi `CLIENT_URL` di server demo (user)
-- [ ] Reset data demo tiap malam tidak jalan sejak 12 Des 2026: cek riwayat job di cron-job.org (user)
+- [x] Web demo: alamat `store-notes-demo.vercel.app` dipasang (dulu 404), kode terbaru sudah tayang, dites dari login sampai download laporan
+- [ ] Reset data demo tiap malam tidak jalan sejak 12 Des 2026 (29 Des jam 03.00 tidak ada panggilan yang masuk ke server): cek job di cron-job.org (user)
 - [x] `npm audit` server: 0 high. `unzipper` dan `uuid` di dalam `exceljs` dipaksa ke versi aman lewat `overrides` di `server/package.json` (boleh dihapus kalau `exceljs` sudah merilis versi baru yang aman). Export Excel dites ulang: isi file sama seperti sebelumnya, terbuka di Microsoft Excel, jalan di Node 24. Sisa moderate dari `uuid` di `sequelize`: fungsi yang bermasalah (v3/v5/v6) tidak dipakai Sequelize
